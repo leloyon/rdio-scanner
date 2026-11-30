@@ -19,3 +19,15 @@ func TestPhantomOnlyUnnamed(t *testing.T) {
 		t.Fatal("4501 is unnamed")
 	}
 }
+
+func TestSameTransmission(t *testing.T) {
+	if !sameTransmission(4090280, 4090280) || !sameTransmission(0, 4090280) || !sameTransmission(4090280, 0) || !sameTransmission(0, 0) {
+		t.Fatal("same or unknown radios must count as the same transmission")
+	}
+	if sameTransmission(7190774, 7190331) {
+		t.Fatal("different radios are different transmissions")
+	}
+	if sourceID(uint(5)) != 5 || sourceID(nil) != 0 || sourceID(float64(7)) != 7 {
+		t.Fatal("sourceID")
+	}
+}

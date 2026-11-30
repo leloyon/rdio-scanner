@@ -127,28 +127,74 @@ func NewCalls() *Calls {
 // copies finishing at the same moment cannot both pass the check.
 var duplicateGate sync.Mutex
 
-// duplicateV8Window is the fixed window upstream v8 uses (its time frame option is retired).
-const duplicateV8Window = 500 * time.Millisecond
+// duplicateDefaultWindow is used when the time frame option is 0.
+const duplicateDefaultWindow = 500 * time.Millisecond
 
-// IsDuplicate follows upstream v8: a call is a duplicate when another call on
-// the same system, talkgroup and site starts within +/-500 ms of it. The first
-// copy wins, and size, format and radio are not looked at. Calls with no site
-// have site 0, so they all count as the same site.
-func (calls *Calls) IsDuplicate(call *Call, db *Database) bool {
+// IsDuplicate: a call is a duplicate when another call on the same system,
+// talkgroup and site starts within +/- the time frame of it, unless both calls
+// are known to come from different radios (two people talking one after the
+// other are not copies of each other). The first copy wins and is never replaced.
+// Calls with no site have site 0, so they all count as the same site.
+func (calls *Calls) IsDuplicate(call *Call, msTimeFrame uint, db *Database) bool {
 	calls.mutex.Lock()
 	defer calls.mutex.Unlock()
 
-	from := call.DateTime.Add(-duplicateV8Window)
-	to := call.DateTime.Add(duplicateV8Window)
+	window := time.Duration(msTimeFrame) * time.Millisecond
+	if window <= 0 {
+		window = duplicateDefaultWindow
+	}
 
-	query := fmt.Sprintf("select `id` from `rdioScannerCalls` where (`dateTime` between '%v' and '%v') and `system` = %v and `talkgroup` = %v and `siteRef` = %v limit 1", from, to, call.System, call.Talkgroup, call.siteRef)
+	from := call.DateTime.Add(-window)
+	to := call.DateTime.Add(window)
+
+	query := fmt.Sprintf("select coalesce(`source`, 0) from `rdioScannerCalls` where (`dateTime` between '%v' and '%v') and `system` = %v and `talkgroup` = %v and `siteRef` = %v", from, to, call.System, call.Talkgroup, call.siteRef)
 	rows, err := db.Sql.Query(query)
 	if err != nil {
 		return false
 	}
 	defer rows.Close()
 
-	return rows.Next()
+	newSource := sourceID(call.Source)
+
+	for rows.Next() {
+		var src float64
+		if rows.Scan(&src) != nil {
+			continue
+		}
+		if sameTransmission(newSource, uint(src)) {
+			return true
+		}
+	}
+
+	return false
+}
+
+// sameTransmission is false only when both radios are known and differ.
+func sameTransmission(a, b uint) bool {
+	return a == 0 || b == 0 || a == b
+}
+
+// sourceID returns the radio ID of a call, or 0 when unknown.
+func sourceID(v any) uint {
+	switch n := v.(type) {
+	case uint:
+		return n
+	case int:
+		if n > 0 {
+			return uint(n)
+		}
+	case uint64:
+		return uint(n)
+	case int64:
+		if n > 0 {
+			return uint(n)
+		}
+	case float64:
+		if n > 0 {
+			return uint(n)
+		}
+	}
+	return 0
 }
 
 func (calls *Calls) DeleteCalls(ids []uint, db *Database) {
