@@ -140,8 +140,11 @@ func (controller *Controller) IngestCall(call *Call) {
 	}
 
 	if controller.Options.AutoPopulate || (system != nil && system.AutoPopulate) {
+		newTalkgroup := false
+
 		if system != nil && talkgroup == nil {
 			populated = true
+			newTalkgroup = true
 
 			switch v := call.talkgroupGroup.(type) {
 			case string:
@@ -225,25 +228,32 @@ func (controller *Controller) IngestCall(call *Call) {
 			system.Talkgroups.List = append(system.Talkgroups.List, talkgroup)
 		}
 
-		switch v := call.talkgroupLabel.(type) {
-		case string:
-			if talkgroup.Label != v {
-				populated = true
-				talkgroup.Label = v
+		// Labels and names from a call only fill in a talkgroup that was just
+		// created, so an existing talkgroup keeps the label and name you gave it.
+		if newTalkgroup {
+			switch v := call.talkgroupLabel.(type) {
+			case string:
+				if talkgroup.Label != v {
+					populated = true
+					talkgroup.Label = v
+				}
 			}
-		}
 
-		switch v := call.talkgroupName.(type) {
-		case string:
-			if talkgroup.Name != v {
-				populated = true
-				talkgroup.Name = v
+			switch v := call.talkgroupName.(type) {
+			case string:
+				if talkgroup.Name != v {
+					populated = true
+					talkgroup.Name = v
+				}
+			default:
+				if len(talkgroup.Name) == 0 {
+					populated = true
+					talkgroup.Name = talkgroup.Label
+				}
 			}
-		default:
-			if len(talkgroup.Name) == 0 {
-				populated = true
-				talkgroup.Name = talkgroup.Label
-			}
+		} else if talkgroup != nil && len(talkgroup.Name) == 0 {
+			populated = true
+			talkgroup.Name = talkgroup.Label
 		}
 
 		switch v := call.units.(type) {
