@@ -11,7 +11,7 @@ On PC, you can also use my Windows application - [Rdio-Sherlock](https://github.
 # Changes to this fork:
 
 # Ingest, Duplicate Detection & File Stability:
-Duplicate Detection (as in Rdio Scanner v8): a new call is rejected when a call on the same system, talkgroup and site already starts within 500 ms of it. The first copy is kept. Calls get a new `siteRef` column (added automatically, existing calls get 0) that can be set with a `site` upload field or a `#SITE` dirwatch mask token. Back up your database before updating.
+Duplicate Detection: a new call is a copy of an existing call when it is on the same system, talkgroup and site, in the same audio format, starts within the configurable time frame (default 500 ms) and comes from the same radio (calls from two different radios are never copies; when a radio is unknown the sizes must also be similar). The longest copy is kept: a longer new call replaces the older copies, otherwise it is rejected. The web player and Rdio Sherlock play only the part of a longer copy you have not already heard. Calls get a new `siteRef` column (added automatically, existing calls get 0) that can be set with a `site` upload field or a `#SITE` dirwatch mask token. Back up your database before updating.
 
 Automatic database backup (SQLite): the first time a new build opens your database it saves a dated copy next to it (`rdio-scanner.db.backup-...`) before making any change, and keeps the newest 3. Nothing is backed up again until you run a different build.
 

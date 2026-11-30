@@ -83,6 +83,34 @@ export class RdioScannerService implements OnDestroy {
     private audioSource: AudioBufferSourceNode | undefined;
     private audioSourceStartTime = NaN;
 
+    // Longer copies of a call can arrive after a shorter copy was already played
+    // (two receivers hearing the same call). Remember what was heard so only the
+    // missing part is played.
+    private static HEARD_WINDOW_MS = 5000;
+    private static HEARD_KEEP_MS = 60000;
+    private audioOffset = 0;
+    private audioStartedAt = NaN;
+    private heard: { system: number; talkgroup: number; source: number; start: number; duration: number; at: number }[] = [];
+    private heardCurrent: { duration: number } | undefined;
+    private liveCalls = new WeakSet<RdioScannerCall>();
+
+    private findHeardCopy(call: RdioScannerCall): { duration: number } | undefined {
+        const now = Date.now();
+        this.heard = this.heard.filter((h) => now - h.at < RdioScannerService.HEARD_KEEP_MS);
+
+        const source = call.source || 0;
+        const start = new Date(call.dateTime).getTime();
+
+        if (!source || isNaN(start)) {
+            return undefined;
+        }
+
+        return this.heard
+            .filter((h) => h.system === call.system && h.talkgroup === call.talkgroup && h.source === source &&
+                Math.abs(h.start - start) <= RdioScannerService.HEARD_WINDOW_MS)
+            .sort((a, b) => b.duration - a.duration)[0];
+    }
+
     private beepContext: AudioContext | undefined;
 
     private call: RdioScannerCall | undefined;
@@ -506,11 +534,42 @@ export class RdioScannerService implements OnDestroy {
                 return;
             }
 
+            let offset = 0;
+            const earlier = this.liveCalls.has(this.call) ? this.findHeardCopy(this.call) : undefined;
+
+            if (earlier) {
+                if (buffer.duration <= earlier.duration + 0.25) {
+                    // nothing new in this copy
+                    this.event.emit({ call: this.call, queue });
+
+                    this.skip({ delay: false });
+
+                    return;
+                }
+
+                // back off a little so a word is not cut at the join
+                offset = Math.max(0, earlier.duration - 0.3);
+            }
+
+            this.audioOffset = offset;
+            this.audioStartedAt = this.audioContext.currentTime;
+
+            const entry = {
+                system: this.call.system,
+                talkgroup: this.call.talkgroup,
+                source: this.call.source || 0,
+                start: new Date(this.call.dateTime).getTime(),
+                duration: buffer.duration,
+                at: Date.now(),
+            };
+            this.heard.push(entry);
+            this.heardCurrent = entry;
+
             this.audioSource = this.audioContext.createBufferSource();
             this.audioSource.buffer = buffer;
             this.audioSource.connect(this.volumeGain || this.audioContext.destination);
             this.audioSource.onended = () => this.skip({ delay: true });
-            this.audioSource.start();
+            this.audioSource.start(0, offset);
 
             this.event.emit({ call: this.call, queue });
 
@@ -521,7 +580,7 @@ export class RdioScannerService implements OnDestroy {
                     }
 
                     if (!this.livefeedPaused) {
-                        this.event.emit({ time: this.audioContext.currentTime - this.audioSourceStartTime });
+                        this.event.emit({ time: this.audioContext.currentTime - this.audioSourceStartTime + this.audioOffset });
                     }
                 }
             });
@@ -535,6 +594,21 @@ export class RdioScannerService implements OnDestroy {
     queue(call: RdioScannerCall, options?: { priority?: boolean }): void {
         if (!call?.audio || this.livefeedMode === RdioScannerLivefeedMode.Offline) {
             return;
+        }
+
+        if (!options?.priority && this.livefeedMode === RdioScannerLivefeedMode.Online) {
+            this.liveCalls.add(call);
+
+            // a shorter copy of this call that is still waiting is replaced by this one
+            const source = call.source || 0;
+            const start = new Date(call.dateTime).getTime();
+            if (source && !isNaN(start)) {
+                this.callQueue = this.callQueue.filter((q) => !(
+                    q.system === call.system && q.talkgroup === call.talkgroup && q.source === source &&
+                    Math.abs(new Date(q.dateTime).getTime() - start) <= RdioScannerService.HEARD_WINDOW_MS &&
+                    (q.audio?.data.length || 0) < (call.audio?.data.length || 0)
+                ));
+            }
         }
 
         if (options?.priority) {
@@ -619,6 +693,15 @@ export class RdioScannerService implements OnDestroy {
     }
 
     stop(options?: { emit?: boolean }): void {
+        if (this.heardCurrent && this.audioContext && !isNaN(this.audioStartedAt)) {
+            // only count what was really played, so a skipped call is not cut short later
+            const played = this.audioContext.currentTime - this.audioStartedAt + this.audioOffset;
+            this.heardCurrent.duration = Math.min(this.heardCurrent.duration, Math.max(0, played));
+        }
+        this.heardCurrent = undefined;
+        this.audioStartedAt = NaN;
+        this.audioOffset = 0;
+
         if (this.audioSource) {
             this.audioSource.onended = null;
             this.audioSource.stop();

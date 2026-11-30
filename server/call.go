@@ -123,32 +123,129 @@ func NewCalls() *Calls {
 	}
 }
 
+// duplicateDefaultWindow is used when the time frame option is 0.
+const duplicateDefaultWindow = 500 * time.Millisecond
+
+// Two calls with no known radio are copies of one transmission only when their
+// sizes are within this ratio (a short key-up next to a long call is not a copy).
+const duplicateSizeRatio = 0.6
+
 // duplicateGate makes "check for a duplicate, then store" one step, so two
 // copies finishing at the same moment cannot both pass the check.
 var duplicateGate sync.Mutex
 
-// duplicateV8Window is the fixed window upstream v8 uses (its time frame option is retired).
-const duplicateV8Window = 500 * time.Millisecond
+type DuplicateAction int
 
-// IsDuplicate follows upstream v8: a call is a duplicate when another call on
-// the same system, talkgroup and site starts within +/-500 ms of it. The first
-// copy wins, and size, format and radio are not looked at. Calls with no site
-// have site 0, so they all count as the same site.
-func (calls *Calls) IsDuplicate(call *Call, db *Database) bool {
+const (
+	DuplicateNone    DuplicateAction = iota // not a copy, store it
+	DuplicateReject                         // a copy that is as long or longer exists
+	DuplicateReplace                        // the new call is longer, drop the older copies
+)
+
+type duplicateRow struct {
+	id     uint
+	size   int
+	atype  string
+	source uint
+}
+
+// CheckDuplicate looks for copies of a call: the same system, talkgroup and site,
+// starting within +/- the time frame, in the same audio format, from the same
+// radio. Calls whose radios are both known and different are never copies. When
+// a radio is unknown on either side the sizes must also be similar. The longest
+// copy is kept: a longer new call replaces the older ones, otherwise it is rejected.
+func (calls *Calls) CheckDuplicate(call *Call, msTimeFrame uint, db *Database) (DuplicateAction, []uint) {
 	calls.mutex.Lock()
 	defer calls.mutex.Unlock()
 
-	from := call.DateTime.Add(-duplicateV8Window)
-	to := call.DateTime.Add(duplicateV8Window)
+	window := time.Duration(msTimeFrame) * time.Millisecond
+	if window <= 0 {
+		window = duplicateDefaultWindow
+	}
 
-	query := fmt.Sprintf("select `id` from `rdioScannerCalls` where (`dateTime` between '%v' and '%v') and `system` = %v and `talkgroup` = %v and `siteRef` = %v limit 1", from, to, call.System, call.Talkgroup, call.siteRef)
+	from := call.DateTime.Add(-window)
+	to := call.DateTime.Add(window)
+
+	query := fmt.Sprintf("select `id`, coalesce(length(`audio`), 0), coalesce(`audioType`, ''), coalesce(`source`, 0) from `rdioScannerCalls` where (`dateTime` between '%v' and '%v') and `system` = %v and `talkgroup` = %v and `siteRef` = %v", from, to, call.System, call.Talkgroup, call.siteRef)
 	rows, err := db.Sql.Query(query)
 	if err != nil {
-		return false
+		return DuplicateNone, nil
 	}
 	defer rows.Close()
 
-	return rows.Next()
+	candidates := []duplicateRow{}
+	for rows.Next() {
+		var (
+			r   duplicateRow
+			src float64
+		)
+		if rows.Scan(&r.id, &r.size, &r.atype, &src) != nil {
+			continue
+		}
+		r.source = uint(src)
+		candidates = append(candidates, r)
+	}
+
+	newType := ""
+	if v, ok := call.AudioType.(string); ok {
+		newType = v
+	}
+
+	return decideDuplicate(len(call.Audio), newType, sourceID(call.Source), candidates)
+}
+
+// decideDuplicate holds the pure decision rules (unit tested).
+func decideDuplicate(newSize int, newType string, newSource uint, candidates []duplicateRow) (DuplicateAction, []uint) {
+	replace := []uint{}
+	for _, r := range candidates {
+		if newSource > 0 && r.source > 0 && newSource != r.source {
+			continue // different radios
+		}
+		if newType != "" && r.atype != "" && r.atype != newType {
+			continue // different audio formats are kept apart
+		}
+		if newSource == 0 || r.source == 0 {
+			small, big := r.size, newSize
+			if small > big {
+				small, big = big, small
+			}
+			if big > 0 && float64(small)/float64(big) < duplicateSizeRatio {
+				continue
+			}
+		}
+		if newSize > r.size {
+			replace = append(replace, r.id)
+		} else {
+			return DuplicateReject, nil
+		}
+	}
+	if len(replace) > 0 {
+		return DuplicateReplace, replace
+	}
+	return DuplicateNone, nil
+}
+
+// sourceID returns the radio ID of a call, or 0 when unknown.
+func sourceID(v any) uint {
+	switch n := v.(type) {
+	case uint:
+		return n
+	case int:
+		if n > 0 {
+			return uint(n)
+		}
+	case uint64:
+		return uint(n)
+	case int64:
+		if n > 0 {
+			return uint(n)
+		}
+	case float64:
+		if n > 0 {
+			return uint(n)
+		}
+	}
+	return 0
 }
 
 func (calls *Calls) DeleteCalls(ids []uint, db *Database) {

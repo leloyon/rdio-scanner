@@ -282,18 +282,28 @@ func (controller *Controller) IngestCall(call *Call) {
 		controller.Logs.LogEvent(LogLevelWarn, err.Error())
 	}
 
+	var (
+		action   DuplicateAction
+		replaced []uint
+	)
+
 	gated := !controller.Options.DisableDuplicateDetection
 	if gated {
 		duplicateGate.Lock()
 
-		if controller.Calls.IsDuplicate(call, controller.Database) {
+		action, replaced = controller.Calls.CheckDuplicate(call, controller.Options.DuplicateDetectionTimeFrame, controller.Database)
+		if action == DuplicateReject {
 			duplicateGate.Unlock()
-			logCall(call, LogLevelWarn, "duplicate call rejected")
+			logCall(call, LogLevelWarn, "duplicate call rejected (a copy that is as long or longer exists)")
 			return
 		}
 	}
 
 	id, err = controller.Calls.WriteCall(call, controller.Database)
+	if err == nil && action == DuplicateReplace {
+		controller.Calls.DeleteCalls(replaced, controller.Database)
+		logCall(call, LogLevelInfo, fmt.Sprintf("duplicate: replaced %d shorter copy(ies)", len(replaced)))
+	}
 	if gated {
 		duplicateGate.Unlock()
 	}
