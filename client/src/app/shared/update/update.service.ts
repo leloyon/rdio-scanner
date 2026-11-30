@@ -18,16 +18,16 @@
  */
 
 import { ApplicationRef, Injectable } from '@angular/core';
-import { MatDialog } from '@angular/material/dialog';
-import { SwUpdate, VersionEvent } from '@angular/service-worker';
-import { AppUpdateComponent } from './update.component';
+import { SwUpdate } from '@angular/service-worker';
 import { concat, interval } from 'rxjs';
 import { first } from 'rxjs/operators';
 
+// New versions of the webapp are downloaded in the background and used the next
+// time the page is loaded. No "new version available" dialog is shown; the admin
+// panel shows the banner when a newer release is out.
 @Injectable()
 export class AppUpdateService {
   constructor(
-    private matDialog: MatDialog,
     private ngAppRef: ApplicationRef,
     private ngSwUpdate: SwUpdate,
   ) {
@@ -39,23 +39,5 @@ export class AppUpdateService {
       this.ngAppRef.isStable.pipe(first((stable) => stable === true)),
       interval(5 * 60 * 1000),
     ).subscribe(() => this.ngSwUpdate.checkForUpdate());
-
-    this.ngSwUpdate.versionUpdates.subscribe((event: VersionEvent) => {
-      if (event.type === 'VERSION_READY') {
-        this.prompt();
-      }
-    });
-  }
-
-  prompt(): void {
-    this.matDialog.open(AppUpdateComponent).afterClosed().subscribe((doUpdate) => {
-      if (doUpdate) {
-        if (this.ngSwUpdate.isEnabled) {
-          this.ngSwUpdate.activateUpdate().then(() => document.location.reload());
-        } else {
-          document.location.reload();
-        }
-      }
-    });
   }
 }
