@@ -17,27 +17,10 @@
  * ****************************************************************************
  */
 
-import { ApplicationRef, Injectable } from '@angular/core';
-import { SwUpdate } from '@angular/service-worker';
-import { concat, interval } from 'rxjs';
-import { first } from 'rxjs/operators';
+import { Injectable } from '@angular/core';
 
-// New versions of the webapp are downloaded in the background and used the next
-// time the page is loaded. No "new version available" dialog is shown; the admin
-// panel shows the banner when a newer release is out.
+// No update dialog and no periodic update polling. The only download the app
+// does is the browser refreshing its own cached webapp files when the page loads;
+// the admin panel banner only links to a new release, it never downloads it.
 @Injectable()
-export class AppUpdateService {
-  constructor(
-    private ngAppRef: ApplicationRef,
-    private ngSwUpdate: SwUpdate,
-  ) {
-    if (!ngSwUpdate.isEnabled) {
-      return;
-    }
-
-    concat(
-      this.ngAppRef.isStable.pipe(first((stable) => stable === true)),
-      interval(5 * 60 * 1000),
-    ).subscribe(() => this.ngSwUpdate.checkForUpdate());
-  }
-}
+export class AppUpdateService { }
