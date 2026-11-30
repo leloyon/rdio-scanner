@@ -53,6 +53,7 @@ type DefaultOptions struct {
 	duplicateBlankAudioSize     uint
 	dirwatchMaxWait             uint
 	autoPopulate                bool
+	autoPopulateOverwrite       bool
 	audioConversion             uint
 	dimmerDelay                 uint
 	disableDuplicateDetection   bool
@@ -99,6 +100,7 @@ var defaults Defaults = Defaults{
 	options: DefaultOptions{
 		audioConversion:             AUDIO_CONVERSION_ENABLED,
 		autoPopulate:                true,
+		autoPopulateOverwrite:       false,
 		dimmerDelay:                 5000,
 		disableDuplicateDetection:   false,
 		duplicateDetectionTimeFrame: 500,

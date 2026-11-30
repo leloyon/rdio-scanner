@@ -156,6 +156,7 @@ export interface Options {
     audioConversion?: 0 | 1 | 2 | 3;
     normalizeTalkgroups?: string;
     autoPopulate?: boolean;
+    autoPopulateOverwrite?: boolean;
     branding?: string;
     dimmerDelay?: number;
     disableDuplicateDetection?: boolean;
@@ -553,6 +554,7 @@ export class RdioScannerAdminService implements OnDestroy {
             audioConversion: [options?.audioConversion],
             normalizeTalkgroups: [options?.normalizeTalkgroups ?? ''],
             autoPopulate: [options?.autoPopulate],
+            autoPopulateOverwrite: [options?.autoPopulateOverwrite],
             branding: [options?.branding],
             dimmerDelay: [options?.dimmerDelay, [Validators.required, Validators.min(0)]],
             disableDuplicateDetection: [options?.disableDuplicateDetection],

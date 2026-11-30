@@ -28,6 +28,7 @@ type Options struct {
 	AfsSystems                  string `json:"afsSystems"`
 	AudioConversion             uint   `json:"audioConversion"`
 	AutoPopulate                bool   `json:"autoPopulate"`
+	AutoPopulateOverwrite       bool   `json:"autoPopulateOverwrite"`
 	Branding                    string `json:"branding"`
 	DimmerDelay                 uint   `json:"dimmerDelay"`
 	DisableDuplicateDetection   bool   `json:"disableDuplicateDetection"`
@@ -86,6 +87,13 @@ func (options *Options) FromMap(m map[string]any) *Options {
 		options.AutoPopulate = v
 	default:
 		options.AutoPopulate = defaults.options.autoPopulate
+	}
+
+	switch v := m["autoPopulateOverwrite"].(type) {
+	case bool:
+		options.AutoPopulateOverwrite = v
+	default:
+		options.AutoPopulateOverwrite = defaults.options.autoPopulateOverwrite
 	}
 
 	switch v := m["normalizeTalkgroups"].(type) {
@@ -234,6 +242,7 @@ func (options *Options) Read(db *Database) error {
 	options.adminPasswordNeedChange = defaults.adminPasswordNeedChange
 	options.AudioConversion = defaults.options.audioConversion
 	options.AutoPopulate = defaults.options.autoPopulate
+	options.AutoPopulateOverwrite = defaults.options.autoPopulateOverwrite
 	options.DimmerDelay = defaults.options.dimmerDelay
 	options.DisableDuplicateDetection = defaults.options.disableDuplicateDetection
 	options.DuplicateDetectionTimeFrame = defaults.options.duplicateDetectionTimeFrame
@@ -282,6 +291,11 @@ func (options *Options) Read(db *Database) error {
 			switch v := m["autoPopulate"].(type) {
 			case bool:
 				options.AutoPopulate = v
+			}
+
+			switch v := m["autoPopulateOverwrite"].(type) {
+			case bool:
+				options.AutoPopulateOverwrite = v
 			}
 
 			switch v := m["normalizeTalkgroups"].(type) {
@@ -429,6 +443,7 @@ func (options *Options) Write(db *Database) error {
 		"afsSystems":                  options.AfsSystems,
 		"audioConversion":             options.AudioConversion,
 		"autoPopulate":                options.AutoPopulate,
+		"autoPopulateOverwrite":       options.AutoPopulateOverwrite,
 		"branding":                    options.Branding,
 		"dimmerDelay":                 options.DimmerDelay,
 		"disableDuplicateDetection":   options.DisableDuplicateDetection,

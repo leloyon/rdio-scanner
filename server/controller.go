@@ -229,8 +229,9 @@ func (controller *Controller) IngestCall(call *Call) {
 		}
 
 		// Labels and names from a call only fill in a talkgroup that was just
-		// created, so an existing talkgroup keeps the label and name you gave it.
-		if newTalkgroup {
+		// created, so an existing talkgroup keeps the label and name you gave it,
+		// unless Auto Populate Overwrite is on (the original Rdio Scanner behavior).
+		if newTalkgroup || controller.Options.AutoPopulateOverwrite {
 			switch v := call.talkgroupLabel.(type) {
 			case string:
 				if talkgroup.Label != v {
