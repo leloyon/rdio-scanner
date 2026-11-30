@@ -100,7 +100,7 @@ var defaults Defaults = Defaults{
 	options: DefaultOptions{
 		audioConversion:             AUDIO_CONVERSION_ENABLED,
 		autoPopulate:                true,
-		autoPopulateOverwrite:       false,
+		autoPopulateOverwrite:       true,
 		dimmerDelay:                 5000,
 		disableDuplicateDetection:   false,
 		duplicateDetectionTimeFrame: 500,
