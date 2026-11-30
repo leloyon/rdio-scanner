@@ -132,12 +132,11 @@ const duplicateDefaultWindow = 500 * time.Millisecond
 
 // IsDuplicate follows upstream v8: a call is a duplicate when another call on
 // the same system, talkgroup and site starts within +/- the time frame of it.
-// It is also a duplicate when another call on the same system comes from the same
-// radio within the time frame, whatever its talkgroup (one radio cannot send two
-// calls at once, so the second is the same transmission heard again, for example
-// through a patched talkgroup). The first copy wins, and size and format are not
-// looked at. Calls with no site have site 0, so they all count as the same site.
-func (calls *Calls) IsDuplicate(call *Call, msTimeFrame uint, db *Database) bool {
+// The first copy wins, and size, format and radio are not looked at. Calls with
+// no site have site 0, so they all count as the same site. When a call is a
+// duplicate it returns a short description of the saved call that matched, for
+// the log; otherwise it returns false.
+func (calls *Calls) IsDuplicate(call *Call, msTimeFrame uint, db *Database) (bool, string) {
 	calls.mutex.Lock()
 	defer calls.mutex.Unlock()
 
@@ -149,42 +148,30 @@ func (calls *Calls) IsDuplicate(call *Call, msTimeFrame uint, db *Database) bool
 	from := call.DateTime.Add(-window)
 	to := call.DateTime.Add(window)
 
-	sameRadio := ""
-	if radio := sourceID(call.Source); radio > 0 {
-		sameRadio = fmt.Sprintf(" or `source` = %v", radio)
-	}
-
-	query := fmt.Sprintf("select `id` from `rdioScannerCalls` where (`dateTime` between '%v' and '%v') and `system` = %v and ((`talkgroup` = %v and `siteRef` = %v)%s) limit 1", from, to, call.System, call.Talkgroup, call.siteRef, sameRadio)
+	query := fmt.Sprintf("select `id`, `dateTime`, `audioName`, `source` from `rdioScannerCalls` where (`dateTime` between '%v' and '%v') and `system` = %v and `talkgroup` = %v and `siteRef` = %v limit 1", from, to, call.System, call.Talkgroup, call.siteRef)
 	rows, err := db.Sql.Query(query)
 	if err != nil {
-		return false
+		return false, ""
 	}
 	defer rows.Close()
 
-	return rows.Next()
-}
-
-// sourceID returns the radio ID of a call, or 0 when unknown.
-func sourceID(v any) uint {
-	switch n := v.(type) {
-	case uint:
-		return n
-	case int:
-		if n > 0 {
-			return uint(n)
-		}
-	case uint64:
-		return uint(n)
-	case int64:
-		if n > 0 {
-			return uint(n)
-		}
-	case float64:
-		if n > 0 {
-			return uint(n)
-		}
+	if !rows.Next() {
+		return false, ""
 	}
-	return 0
+
+	var id, dateTime, audioName, source any
+	if err := rows.Scan(&id, &dateTime, &audioName, &source); err != nil {
+		return true, "matched a saved call"
+	}
+
+	text := func(v any) any {
+		if b, ok := v.([]byte); ok {
+			return string(b)
+		}
+		return v
+	}
+
+	return true, fmt.Sprintf("matched saved call id=%v time=%v file=%v source=%v, time frame %v ms", text(id), text(dateTime), text(audioName), text(source), window.Milliseconds())
 }
 
 func (calls *Calls) DeleteCalls(ids []uint, db *Database) {

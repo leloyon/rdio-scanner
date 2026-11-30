@@ -297,9 +297,9 @@ func (controller *Controller) IngestCall(call *Call) {
 	if gated {
 		duplicateGate.Lock()
 
-		if controller.Calls.IsDuplicate(call, controller.Options.DuplicateDetectionTimeFrame, controller.Database) {
+		if duplicate, match := controller.Calls.IsDuplicate(call, controller.Options.DuplicateDetectionTimeFrame, controller.Database); duplicate {
 			duplicateGate.Unlock()
-			logCall(call, LogLevelWarn, "duplicate call rejected")
+			logCall(call, LogLevelWarn, fmt.Sprintf("duplicate call rejected (%s)", match))
 			return
 		}
 	}

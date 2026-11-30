@@ -11,7 +11,7 @@ On PC, you can also use my Windows application - [Rdio-Sherlock](https://github.
 # Changes to this fork:
 
 # Ingest, Duplicate Detection & File Stability:
-Duplicate Detection (as in Rdio Scanner v8, with the time frame kept configurable): a new call is rejected when a call on the same system, talkgroup and site, or on the same system from the same radio ID, already starts within the Duplicate Call Detection Time Frame (default 500 ms) of it. The first copy is kept. Calls get a new `siteRef` column (added automatically, existing calls get 0) that can be set with a `site` upload field or a `#SITE` dirwatch mask token. Back up your database before updating.
+Duplicate Detection (as in Rdio Scanner v8, with the time frame kept configurable): a new call is rejected when a call on the same system, talkgroup and site already starts within the Duplicate Call Detection Time Frame (default 500 ms) of it. The first copy is kept. Calls get a new `siteRef` column (added automatically, existing calls get 0) that can be set with a `site` upload field or a `#SITE` dirwatch mask token. Back up your database before updating.
 
 Automatic database backup (SQLite): the first time a new build opens your database it saves a dated copy next to it (`rdio-scanner.db.backup-...`) before making any change, and keeps the newest 3. Nothing is backed up again until you run a different build.
 
