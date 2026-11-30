@@ -127,19 +127,24 @@ func NewCalls() *Calls {
 // copies finishing at the same moment cannot both pass the check.
 var duplicateGate sync.Mutex
 
-// duplicateV8Window is the fixed window upstream v8 uses (its time frame option is retired).
-const duplicateV8Window = 500 * time.Millisecond
+// duplicateDefaultWindow is used when the time frame option is 0.
+const duplicateDefaultWindow = 500 * time.Millisecond
 
 // IsDuplicate follows upstream v8: a call is a duplicate when another call on
-// the same system, talkgroup and site starts within +/-500 ms of it. The first
-// copy wins, and size, format and radio are not looked at. Calls with no site
-// have site 0, so they all count as the same site.
-func (calls *Calls) IsDuplicate(call *Call, db *Database) bool {
+// the same system, talkgroup and site starts within +/- the time frame of it.
+// The first copy wins, and size, format and radio are not looked at. Calls with
+// no site have site 0, so they all count as the same site.
+func (calls *Calls) IsDuplicate(call *Call, msTimeFrame uint, db *Database) bool {
 	calls.mutex.Lock()
 	defer calls.mutex.Unlock()
 
-	from := call.DateTime.Add(-duplicateV8Window)
-	to := call.DateTime.Add(duplicateV8Window)
+	window := time.Duration(msTimeFrame) * time.Millisecond
+	if window <= 0 {
+		window = duplicateDefaultWindow
+	}
+
+	from := call.DateTime.Add(-window)
+	to := call.DateTime.Add(window)
 
 	query := fmt.Sprintf("select `id` from `rdioScannerCalls` where (`dateTime` between '%v' and '%v') and `system` = %v and `talkgroup` = %v and `siteRef` = %v limit 1", from, to, call.System, call.Talkgroup, call.siteRef)
 	rows, err := db.Sql.Query(query)
