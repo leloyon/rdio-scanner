@@ -1,0 +1,27 @@
+# Lel Edition: compile and test the server on every push to a lel-* branch.
+# This builds no release files; it only runs the Go and admin page tests.
+name: lel-check
+
+on:
+  push:
+    branches: ['lel-*']
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Go vet
+        run: go vet ./...
+      - name: Go tests
+        run: go test ./...
+      - name: Admin page tests
+        working-directory: internal/presentation/admin/frontend
+        run: node --test tests/*.test.js
