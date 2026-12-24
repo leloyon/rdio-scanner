@@ -57,6 +57,7 @@ const SECTIONS = [
   { name: 'access', label: 'Access' },
   { name: 'options', label: 'Options' },
   { name: 'logs', label: 'Logs' },
+  { name: 'statistics', label: 'Statistics' },
   { name: 'tools', label: 'Tools' },
   { name: 'openapi', label: 'OpenAPI' },
   { name: 'mcp', label: 'MCP Server' },

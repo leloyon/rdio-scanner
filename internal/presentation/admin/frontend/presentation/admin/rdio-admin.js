@@ -37,6 +37,7 @@ import './rdio-admin-mcp.js';
 import './rdio-admin-sites.js';
 import './rdio-admin-systems.js';
 import './rdio-admin-talkgroups.js';
+import './rdio-admin-statistics.js';
 import './rdio-admin-tags.js';
 import './rdio-admin-tools.js';
 import './rdio-admin-units.js';
@@ -58,6 +59,7 @@ const SECTIONS = [
   { name: 'access', label: 'Access', icon: 'vpn_key' },
   { name: 'options', label: 'Options', icon: 'tune' },
   { name: 'logs', label: 'Logs', icon: 'article' },
+  { name: 'statistics', label: 'Statistics', icon: 'bar_chart' },
   { name: 'tools', label: 'Tools', icon: 'build' },
   { name: 'openapi', label: 'OpenAPI', icon: 'api' },
   { name: 'mcp', label: 'MCP Server', icon: 'smart_toy' },

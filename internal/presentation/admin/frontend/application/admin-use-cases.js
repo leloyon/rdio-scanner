@@ -293,6 +293,12 @@ export function createAdminUseCases({ api, storage, createSocket, store }) {
     return statusRead;
   }
 
+  // the Statistics section's read: answered to the section, not kept in the store.
+  // The offset is the browser's own distance from UTC, east positive, so "today" is the operator's today.
+  async function loadStatistics(range, systemRef = 0) {
+    return api.getStatistics({ range, systemRef, offset: -new Date().getTimezoneOffset() });
+  }
+
   function sessionExpired() {
     storage.clearAdminToken();
 
@@ -723,6 +729,7 @@ export function createAdminUseCases({ api, storage, createSocket, store }) {
     sessionExpired,
     loadConfig,
     loadStatus,
+    loadStatistics,
     changePassword,
     setSectionWorking,
     setSectionInvalid,

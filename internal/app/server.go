@@ -616,6 +616,8 @@ func (s *Server) wire(migrationLines []domain.LogEntry) error {
 		// what the administrator's landing page is built from.
 		Status: application.NewGetRuntimeStatusHandler(s.runtime, calls, logs, s.clock),
 
+		Statistics: application.NewGetCallStatisticsHandler(calls, s.clock),
+
 		Version: s.config.Version,
 		Trusted: s.trusted,
 	})

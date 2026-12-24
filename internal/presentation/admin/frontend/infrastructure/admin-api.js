@@ -130,6 +130,13 @@ export function createAdminApi({ fetchImpl = globalThis.fetch, storage, onUnauth
       return request('GET', '/status');
     },
 
+    // the Statistics section's read: one range, every system or one, in the browser's own clock
+    getStatistics({ range, systemRef = 0, offset = 0 }) {
+      const query = new URLSearchParams({ range, system: String(systemRef), offset: String(offset) });
+
+      return request('GET', `/statistics?${query}`);
+    },
+
     searchLogs(options) {
       return request('POST', '/logs', options);
     },

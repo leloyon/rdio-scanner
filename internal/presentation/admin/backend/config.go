@@ -102,6 +102,9 @@ type AdminDeps struct {
 	// page is built from. It is the only read in the server that answers live state, and it is read-only.
 	Status *application.GetRuntimeStatusHandler
 
+	// Statistics answers the Statistics section; left unset, the endpoint answers 404.
+	Statistics *application.GetCallStatisticsHandler
+
 	Version string
 }
 
@@ -122,6 +125,7 @@ type Admin struct {
 	logout               *application.AdminLogoutHandler
 	searchLogs           *application.SearchLogsHandler
 	status               *application.GetRuntimeStatusHandler
+	statistics           *application.GetCallStatisticsHandler
 	login                *application.AdminLoginHandler
 	password             *application.ChangeAdminPasswordHandler
 	removeUser           *application.RemoveAccessUserHandler
@@ -160,6 +164,7 @@ func NewAdmin(deps AdminDeps) *Admin {
 		logout:               deps.Logout,
 		searchLogs:           deps.SearchLogs,
 		status:               deps.Status,
+		statistics:           deps.Statistics,
 		login:                deps.Login,
 		password:             deps.Password,
 		removeUser:           deps.RemoveUser,
@@ -201,6 +206,7 @@ func (admin *Admin) Register(mux *http.ServeMux) {
 	mux.HandleFunc("/api/admin/mcp", admin.Mcp)
 	mux.HandleFunc("/api/admin/mcp/capabilities", admin.McpCapabilities)
 	mux.HandleFunc("/api/admin/password", admin.Password)
+	mux.HandleFunc("/api/admin/statistics", admin.Statistics)
 	mux.HandleFunc("/api/admin/status", admin.Status)
 	mux.HandleFunc("/api/admin/user-add", admin.UserAdd)
 	mux.HandleFunc("/api/admin/user-remove", admin.UserRemove)

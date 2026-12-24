@@ -74,6 +74,24 @@ type CallHourCount struct {
 	Count uint64
 }
 
+// CallHourTalkgroupCount is how many calls one talkgroup recorded in one whole hour.
+type CallHourTalkgroupCount struct {
+	Hour         time.Time
+	SystemRef    uint
+	TalkgroupRef uint
+	Label        string
+	Count        uint64
+}
+
+// CallStatisticsRepository is the one read the Statistics section is built from: the
+// recorded calls between two instants, already counted per whole hour and per talkgroup,
+// so the section never loads the calls themselves.
+type CallStatisticsRepository interface {
+	// CountCallsByHourAndTalkgroup counts the recorded calls at or after from and before to,
+	// grouped by whole hour and talkgroup, oldest hour first. A systemRef of zero means every system.
+	CountCallsByHourAndTalkgroup(ctx context.Context, from, to time.Time, systemRef uint) ([]CallHourTalkgroupCount, error)
+}
+
 // CallTalkgroupCount is one talkgroup's share of the window, named the way the
 // configuration names it so the status view shows a talkgroup, not a pair of references.
 type CallTalkgroupCount struct {

@@ -1559,3 +1559,48 @@ func (messages *Messages) HighestMessageID(_ context.Context) (int64, error) {
 
 	return highest, nil
 }
+
+// CallStatistics answers the hour-and-talkgroup tallies the Statistics section reads.
+type CallStatistics struct {
+	// Rows are the tallies every read answers from; a read keeps those in its window and system.
+	Rows []ports.CallHourTalkgroupCount
+
+	// Asked records the window and system of every read, in order.
+	Asked []CallStatisticsAsk
+
+	// Err is reported by every read.
+	Err error
+}
+
+// CallStatisticsAsk is one read of the fake.
+type CallStatisticsAsk struct {
+	From, To  time.Time
+	SystemRef uint
+}
+
+var _ ports.CallStatisticsRepository = (*CallStatistics)(nil)
+
+// CountCallsByHourAndTalkgroup answers the rows inside the window.
+func (statistics *CallStatistics) CountCallsByHourAndTalkgroup(ctx context.Context, from, to time.Time, systemRef uint) ([]ports.CallHourTalkgroupCount, error) {
+	statistics.Asked = append(statistics.Asked, CallStatisticsAsk{From: from, To: to, SystemRef: systemRef})
+
+	if statistics.Err != nil {
+		return nil, statistics.Err
+	}
+
+	kept := []ports.CallHourTalkgroupCount{}
+
+	for _, row := range statistics.Rows {
+		if row.Hour.Before(from) || !row.Hour.Before(to) {
+			continue
+		}
+
+		if systemRef != 0 && row.SystemRef != systemRef {
+			continue
+		}
+
+		kept = append(kept, row)
+	}
+
+	return kept, nil
+}
