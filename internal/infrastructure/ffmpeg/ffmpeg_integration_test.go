@@ -535,3 +535,25 @@ func TestARecordingWithTwoAudioStreamsStoresTheFirstOne(t *testing.T) {
 		t.Errorf("the stored recording has %q channel and lasts %v, want the first audio stream: the file it was given carries a mono one second tone first and a stereo two second tone marked the default stream, which is the stream ffmpeg picks when it is left to choose", channels, duration)
 	}
 }
+
+// TestTheStoredRecordingIsNotFragmented pins the Lel Edition choice: the m4a the server
+// stores is an ordinary one, index first and length in the header, not the fragmented stream
+// a pipe forces.
+func TestTheStoredRecordingIsNotFragmented(t *testing.T) {
+	converter := installedConverter(t)
+
+	in := ports.AudioFile{Filename: "call.wav", Mime: "audio/wav", Data: recordedRecording(t)}
+
+	converted, err := converter.Convert(context.Background(), in, domain.AudioConversionEnabledNorm, nil)
+	if err != nil {
+		t.Fatalf("Convert: %v", err)
+	}
+
+	if bytes.Contains(converted.Data, []byte("moof")) {
+		t.Error("the stored recording is fragmented (it holds movie fragment boxes)")
+	}
+
+	if got := probe(t, writeConverted(t, converted), "-show_entries", "format=duration", "-of", "default=nw=1:nk=1"); got == "" || got == "N/A" {
+		t.Errorf("the stored recording states no length in its header: %q", got)
+	}
+}

@@ -885,3 +885,22 @@ func TestACancelledConversionLeavesTheConverterClaimed(t *testing.T) {
 		t.Errorf("the conversion after the stopped one = %v, want it to run", err)
 	}
 }
+
+// The file form of the arguments is the pipe form with its tail swapped: the same filters and
+// tags, then an ordinary, seekable m4a written to the named file.
+func TestFileArgumentsWriteAnOrdinaryM4AToTheFile(t *testing.T) {
+	pipe := Arguments(domain.AudioConversionEnabledLoudNorm, nil, true)
+	file := FileArguments(domain.AudioConversionEnabledLoudNorm, nil, true, "/tmp/out.m4a")
+
+	if file[0] != "-y" {
+		t.Fatalf("the file form must overwrite the file it was given: %q", file)
+	}
+
+	if !slices.Equal(file[1:len(file)-5], pipe[:len(pipe)-5]) {
+		t.Errorf("the file form changes more than the tail: %q against %q", file, pipe)
+	}
+
+	if tail := file[len(file)-5:]; !slices.Equal(tail, []string{"-movflags", "+faststart", "-f", "ipod", "/tmp/out.m4a"}) {
+		t.Errorf("the file form ends %q", tail)
+	}
+}

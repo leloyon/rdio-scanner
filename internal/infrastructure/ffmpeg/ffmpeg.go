@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
 	"os/exec"
 	"path"
 	"regexp"
@@ -139,6 +140,18 @@ const dateTagLayout = "2006-01-02 15:04:05.999999999 -0700 MST"
 // recording and this ffmpeg ask for. The build's ffmpeg check runs against this
 // same list.
 func Arguments(mode uint, metadata *ports.AudioMetadata, loudnorm bool) []string {
+	return arguments(mode, metadata, loudnorm, []string{"-movflags", "frag_keyframe+empty_moov", "-f", "ipod", "-"})
+}
+
+// FileArguments is Arguments for a recording that leaves in a file instead of on the pipe.
+// A file can be seeked, so ffmpeg writes an ordinary m4a — the index first, the length in the
+// header — instead of the fragmented stream a pipe forces, which players report with a wrong
+// length or fail to seek in.
+func FileArguments(mode uint, metadata *ports.AudioMetadata, loudnorm bool, output string) []string {
+	return append([]string{"-y"}, arguments(mode, metadata, loudnorm, []string{"-movflags", "+faststart", "-f", "ipod", output})...)
+}
+
+func arguments(mode uint, metadata *ports.AudioMetadata, loudnorm bool, tail []string) []string {
 	// The recording's audio is what this server stores, and it is named rather than
 	// left to ffmpeg: a container that carries video beside its audio is refused by a
 	// build that compiles no video encoder unless the video stream is set aside first,
@@ -170,7 +183,9 @@ func Arguments(mode uint, metadata *ports.AudioMetadata, loudnorm bool) []string
 		}
 	}
 
-	return append(args, "-c:a", "aac", "-b:a", "32k", "-movflags", "frag_keyframe+empty_moov", "-f", "ipod", "-")
+	args = append(args, "-c:a", "aac", "-b:a", "32k")
+
+	return append(args, tail...)
 }
 
 // Convert turns one recording into the m4a the server stores. The disabled
@@ -187,7 +202,23 @@ func (converter *Converter) Convert(ctx context.Context, in ports.AudioFile, mod
 		return in, err
 	}
 
+	// The recording leaves in a temporary file so that the m4a is not fragmented; a server
+	// that cannot create one still converts, over the pipe.
+	output := ""
+
+	if file, err := os.CreateTemp("", "rdio-scanner-*.m4a"); err == nil {
+		output = file.Name()
+
+		_ = file.Close()
+
+		defer os.Remove(output)
+	}
+
 	args := Arguments(mode, metadata, converter.loudnorm)
+
+	if output != "" {
+		args = FileArguments(mode, metadata, converter.loudnorm, output)
+	}
 
 	command := exec.CommandContext(ctx, converter.program, args...)
 
@@ -232,11 +263,21 @@ func (converter *Converter) Convert(ctx context.Context, in ports.AudioFile, mod
 		return in, fmt.Errorf("ffmpeg: %s", strings.TrimSpace(domain.SanitizeText(report, 0)))
 	}
 
+	data := stdout.Bytes()
+
+	// What ffmpeg wrote to the file is the recording; a program that answered on the pipe
+	// instead is taken at its word.
+	if output != "" {
+		if written, err := os.ReadFile(output); err == nil && len(written) > 0 {
+			data = written
+		}
+	}
+
 	return ports.AudioFile{
 		Filename: fmt.Sprintf("%v.m4a", strings.TrimSuffix(in.Filename, path.Ext(in.Filename))),
 		Mime:     "audio/mp4",
 		Duration: statedRunningTime(stderr.String()),
-		Data:     stdout.Bytes(),
+		Data:     data,
 	}, nil
 }
 
