@@ -115,9 +115,9 @@ func TestReadOptionsAnswersFromTheLoadedValueRatherThanFromTheDatabase(t *testin
 	}
 }
 
-// A retired stored window row is ignored: the re-derivation runs on the 500 ms domain
-// constant and leaves the legacy `duplicateDetectionTimeFrame` row untouched.
-func TestReloadOptionsRestoresTheConstantDuplicateDetectionWindow(t *testing.T) {
+// The Lel Edition keeps the stored `duplicateDetectionTimeFrame` row: the re-derivation runs on
+// the stored window and leaves the row untouched.
+func TestReloadOptionsKeepsTheStoredDuplicateDetectionWindow(t *testing.T) {
 	db := openLegacyDatabase(t)
 
 	if stored := readOptionValue(t, db, "duplicateDetectionTimeFrame"); stored != "750" {
@@ -129,8 +129,8 @@ func TestReloadOptionsRestoresTheConstantDuplicateDetectionWindow(t *testing.T) 
 		t.Fatalf("ReloadOptions: %v", err)
 	}
 
-	if reloaded.DuplicateDetectionWindow() != 500*time.Millisecond {
-		t.Errorf("DuplicateDetectionWindow = %v, want the 500 ms constant: the retired stored row is ignored", reloaded.DuplicateDetectionWindow())
+	if reloaded.DuplicateDetectionWindow() != 750*time.Millisecond {
+		t.Errorf("DuplicateDetectionWindow = %v, want the stored 750 ms", reloaded.DuplicateDetectionWindow())
 	}
 
 	if stored := readOptionValue(t, db, "duplicateDetectionTimeFrame"); stored != "750" {
@@ -222,7 +222,7 @@ func TestStoreSecretPutsTheSigningSecretOnRecord(t *testing.T) {
 		t.Errorf("the stored secret = %s, want the generated secret as the JSON the reader unmarshals", stored)
 	}
 
-	if count := countRows(t, db, "options"); count != 13 {
+	if count := countRows(t, db, "options"); count != 17 {
 		t.Errorf("the options table has %d rows, want the secret row updated in place and nothing else written", count)
 	}
 
@@ -241,7 +241,7 @@ func TestStoreSecretPutsTheSigningSecretOnRecord(t *testing.T) {
 }
 
 // A save replaces what the server runs with and nothing is read back; the duplicate window
-// is a domain constant a save cannot move, and the retired window key is no longer stored.
+// is the stored Lel Edition option, written with the rest.
 func TestWriteOptionsMakesTheSubmittedOptionsTheOnesTheServerIsRunningWith(t *testing.T) {
 	db := openLegacyDatabaseWithout(t, "accesses", "apikeys", "logs", "options")
 	options := NewOptions(db, DialectSqlite)
@@ -267,8 +267,8 @@ func TestWriteOptionsMakesTheSubmittedOptionsTheOnesTheServerIsRunningWith(t *te
 		t.Errorf("DuplicateDetectionWindow = %v, want the 500 ms constant", live.DuplicateDetectionWindow())
 	}
 
-	if count := countOptionRowsForKey(t, db, "duplicateDetectionTimeFrame"); count != 0 {
-		t.Errorf("the retired window key has %d rows, want none written for it", count)
+	if count := countOptionRowsForKey(t, db, "duplicateDetectionTimeFrame"); count != 1 {
+		t.Errorf("the window key has %d rows, want the one the Lel Edition writes", count)
 	}
 
 	reloaded, err := options.ReloadOptions(context.Background())
@@ -302,11 +302,15 @@ func TestWriteOptionsStoresEveryOptionAsTheJSONTheLegacyServerStores(t *testing.
 		{"adminPasswordNeedChange", "true"},
 		{"audioConversion", "1"},
 		{"autoPopulate", "true"},
+		{"autoPopulateOverwrite", "false"},
 		{"branding", `"Acme Dispatch"`},
 		{"disableDuplicateDetection", "false"},
+		{"duplicateBlankAudioSize", "3584"},
+		{"duplicateDetectionTimeFrame", "500"},
 		{"email", `""`},
 		{"keypadBeeps", `"uniden"`},
 		{"maxClients", "200"},
+		{"normalizeTalkgroups", `""`},
 		{"pruneDays", "7"},
 		{"secret", `""`},
 		{"showListenersCount", "false"},
@@ -317,8 +321,8 @@ func TestWriteOptionsStoresEveryOptionAsTheJSONTheLegacyServerStores(t *testing.
 		}
 	}
 
-	if count := countRows(t, db, "options"); count != 13 {
-		t.Errorf("the options table has %d rows, want the 13 keys this server writes", count)
+	if count := countRows(t, db, "options"); count != 17 {
+		t.Errorf("the options table has %d rows, want the 17 keys this server writes", count)
 	}
 }
 

@@ -194,6 +194,9 @@ func seedWatches(t *testing.T, db *sql.DB, dsd, trunk string) {
 		seedStatement{
 			query: `INSERT INTO "options" ("key", "value") VALUES ('audioConversion', '0')`,
 		},
+		seedStatement{
+			query: `INSERT INTO "options" ("key", "value") VALUES ('duplicateBlankAudioSize', '0')`,
+		},
 	)
 }
 
@@ -258,6 +261,9 @@ func seedTrunkRecorderSystemClaim(t *testing.T, db *sql.DB, trunk string) {
 		},
 		seedStatement{
 			query: `INSERT INTO "options" ("key", "value") VALUES ('audioConversion', '0')`,
+		},
+		seedStatement{
+			query: `INSERT INTO "options" ("key", "value") VALUES ('duplicateBlankAudioSize', '0')`,
 		},
 	)
 }

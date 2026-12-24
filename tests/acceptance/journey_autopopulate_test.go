@@ -179,6 +179,9 @@ func TestASystemsSectionSaveLeavesAutoPopulateInventingTheTalkgroupsRecordingsNa
 		seedStatement{
 			query: `INSERT INTO "options" ("key", "value") VALUES ('audioConversion', '0')`,
 		},
+		seedStatement{
+			query: `INSERT INTO "options" ("key", "value") VALUES ('duplicateBlankAudioSize', '0')`,
+		},
 	)
 
 	if err := srv.server.Start(context.Background()); err != nil {

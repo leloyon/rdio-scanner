@@ -347,6 +347,9 @@ func seedBlacklistConfiguration(t *testing.T, db *sql.DB) {
 		seedStatement{
 			query: `INSERT INTO "options" ("key", "value") VALUES ('audioConversion', '0')`,
 		},
+		seedStatement{
+			query: `INSERT INTO "options" ("key", "value") VALUES ('duplicateBlankAudioSize', '0')`,
+		},
 	)
 }
 

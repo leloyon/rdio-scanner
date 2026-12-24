@@ -687,6 +687,9 @@ func seedUploadTarget(t *testing.T, db *sql.DB, hold uint, key string) {
 		seedStatement{
 			query: `INSERT INTO "options" ("key", "value") VALUES ('audioConversion', '0')`,
 		},
+		seedStatement{
+			query: `INSERT INTO "options" ("key", "value") VALUES ('duplicateBlankAudioSize', '0')`,
+		},
 	)
 }
 
