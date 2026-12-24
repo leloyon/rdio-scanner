@@ -63,6 +63,7 @@ class RdioApp extends HTMLElement {
           <rdio-status></rdio-status>
           <rdio-display></rdio-display>
           <rdio-controls></rdio-controls>
+          <rdio-browser-controls></rdio-browser-controls>
           <div class="rdio-help" hidden>
             <button type="button" aria-label="Help">
               <i class="material-icons">help_center</i>

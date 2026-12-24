@@ -72,6 +72,36 @@ export function createAudioEngine({ AudioContextImpl = globalThis.AudioContext, 
     for (const event of BOOTSTRAP_EVENTS) documentImpl.body.addEventListener(event, start);
   }
 
+  // The listener's volume (Lel Edition): the recording plays through one gain node that sits
+  // between its source and the speakers, so the volume moves a recording already playing too.
+  // The alert tones of the interactive context are not part of it.
+  let volume = 1;
+  let masterGain = null;
+
+  function outputNode() {
+    if (typeof playbackContext.createGain !== 'function') return playbackContext.destination;
+
+    if (!masterGain) {
+      masterGain = playbackContext.createGain();
+      masterGain.gain.value = volume;
+      masterGain.connect(playbackContext.destination);
+    }
+
+    return masterGain;
+  }
+
+  function setVolume(value) {
+    const number = Number(value);
+
+    volume = Number.isFinite(number) ? Math.min(1, Math.max(0, number)) : 1;
+
+    if (masterGain) masterGain.gain.value = volume;
+  }
+
+  function getVolume() {
+    return volume;
+  }
+
   function playCall(call, { onEnded } = {}) {
     if (!playbackContext || !call?.audio) return undefined;
 
@@ -93,7 +123,7 @@ export function createAudioEngine({ AudioContextImpl = globalThis.AudioContext, 
 
         source = playbackContext.createBufferSource();
         source.buffer = buffer;
-        source.connect(playbackContext.destination);
+        source.connect(outputNode());
         source.onended = () => {
           sourceStartedAt = null;
           onEnded?.();
@@ -179,6 +209,8 @@ export function createAudioEngine({ AudioContextImpl = globalThis.AudioContext, 
   return {
     bootstrap,
     playCall,
+    setVolume,
+    getVolume,
     playOscillators,
     suspend,
     resume,

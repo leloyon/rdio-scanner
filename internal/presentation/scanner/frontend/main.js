@@ -26,6 +26,7 @@ import '../../common/frontend/styles/theme.css';
 import './styles/rdio.css';
 
 import './presentation/listener/rdio-app.js';
+import './presentation/listener/rdio-browser-controls.js';
 import './presentation/listener/rdio-controls.js';
 import './presentation/listener/rdio-display.js';
 import './presentation/listener/rdio-search-panel.js';

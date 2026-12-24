@@ -1975,3 +1975,62 @@ rdio-snackbar .rdio-support .countdown {
     outline-offset: 2px;
   }
 }
+
+/* ---------------------------------------------------------------------------
+ * Browser controls and themes (Lel Edition): the volume and theme strip under the
+ * controls, and the display colours a chosen theme sets.
+ * ------------------------------------------------------------------------ */
+
+rdio-browser-controls {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 4px;
+}
+
+rdio-browser-controls .volume {
+  align-items: center;
+  display: flex;
+  flex: 1 1 220px;
+  gap: 8px;
+  min-width: 0;
+}
+
+rdio-browser-controls .level {
+  flex: 1;
+  min-width: 100px;
+}
+
+rdio-browser-controls .percent {
+  text-align: right;
+  width: 42px;
+}
+
+rdio-browser-controls .theme {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+rdio-browser-controls select {
+  max-width: 100%;
+}
+
+rdio-app[data-theme]:not([data-theme="default"]) rdio-display {
+  background: var(--lcd-bg);
+  color: var(--lcd-ink);
+}
+
+rdio-app[data-theme]:not([data-theme="default"]) rdio-display.idle {
+  background: var(--lcd-idle);
+}
+
+rdio-app[data-theme]:not([data-theme="default"]) rdio-display .flag {
+  background: var(--lcd-ink);
+  color: var(--lcd-bg);
+}
+
+rdio-app[data-theme]:not([data-theme="default"]) rdio-display.idle .flag {
+  color: var(--lcd-idle);
+}

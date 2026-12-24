@@ -85,7 +85,9 @@ class FakeAudioContext {
     }
 
     createGain() {
-        return { gain: { value: null }, connect: () => {} };
+        const gain = { gain: { value: null }, connections: [], connect: (target) => gain.connections.push(target) };
+        (this.gains ??= []).push(gain);
+        return gain;
     }
 
     createOscillator() {
@@ -314,7 +316,10 @@ describe('infrastructure/audio-engine — call playback', () => {
 
         const [source] = playback.sources;
         assert.equal(source.started, true);
-        assert.deepEqual(source.connections, [playback.destination]);
+        // the recording reaches the speakers through the volume's gain node
+        assert.equal(playback.gains.length, 1);
+        assert.deepEqual(source.connections, [playback.gains[0]]);
+        assert.deepEqual(playback.gains[0].connections, [playback.destination]);
 
         source.onended();
         assert.deepEqual(ended, [true]);
