@@ -29,6 +29,7 @@ import { getAdminContext } from '../../application/admin-context.js';
 import { ADMIN_CONFIG_SECTIONS } from '../../../../common/frontend/domain/config.js';
 import { migrateLegacyConfig } from '../../domain/config-legacy-keys.js';
 import { parseCsv, TALKGROUP_CSV_STYLES } from '../../domain/csv-import.js';
+import { PRUNE_MODES, plannedCount } from '../../domain/talkgroup-prune.js';
 import { version } from '../../../../common/frontend/infrastructure/version.js';
 import { sectionWorking, setSectionWorking } from './section-shell.js';
 import { passwordPanel } from './password-panel.js';
@@ -70,6 +71,7 @@ class RdioAdminTools extends HTMLElement {
     root.append(this.importPanel());
     root.append(this.csvPanel('talkgroups', 'Import talkgroups', talkgroupCaption));
     root.append(this.csvPanel('units', 'Import units', () => 'Upload a units CSV file (id, label columns).'));
+    root.append(this.prunePanel());
     root.append(passwordPanel());
 
     this.replaceChildren(root);
@@ -367,6 +369,107 @@ class RdioAdminTools extends HTMLElement {
     bottom.append(importButton);
 
     details.append(captionEl, top, picker.input, table, bottom);
+
+    return details;
+  }
+
+  // prunePanel: removes the talkgroups auto-populate created and nobody named. The preview lists
+  // them per system first; the remove button stays dark until a preview found something, and the
+  // recordings of a removed talkgroup are kept.
+  prunePanel() {
+    const details = this.panel('Prune talkgroups', 'delete');
+
+    const caption = document.createElement('p');
+    caption.className = 'caption';
+    caption.textContent =
+      'Removes talkgroups that were created automatically and never named. Recordings are kept. Preview first: nothing is removed until you press Remove.';
+
+    const modeSelect = document.createElement('rdio-select');
+    modeSelect.setAttribute('options', JSON.stringify(PRUNE_MODES.map((mode) => [mode.id, mode.label])));
+    modeSelect.setAttribute('aria-label', 'Which talkgroups');
+    modeSelect.setAttribute('value', PRUNE_MODES[0].id);
+
+    let mode = PRUNE_MODES[0].id;
+
+    const found = document.createElement('div');
+    found.className = 'prune-found';
+
+    const previewButton = document.createElement('button');
+    previewButton.type = 'button';
+    previewButton.className = 'rdio-button-mini';
+    previewButton.textContent = 'Preview';
+
+    const removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'rdio-button-mini import';
+    removeButton.textContent = 'Remove';
+    removeButton.disabled = true;
+
+    const preview = () => {
+      const { useCases } = getAdminContext();
+
+      const plan = useCases.previewPrune(mode);
+
+      found.replaceChildren();
+
+      for (const entry of plan) {
+        const line = document.createElement('div');
+
+        line.textContent = `${entry.systemLabel}: ${entry.removed.map((t) => t.talkgroupRef).join(', ')}`;
+
+        found.append(line);
+      }
+
+      if (plan.length === 0) found.textContent = 'Nothing to remove.';
+
+      removeButton.disabled = plannedCount(plan) === 0;
+    };
+
+    modeSelect.addEventListener('change', (ev) => {
+      if (typeof ev.detail !== 'string') return;
+
+      mode = ev.detail;
+
+      found.replaceChildren();
+      removeButton.disabled = true;
+    });
+
+    previewButton.addEventListener('click', preview);
+
+    removeButton.addEventListener('click', async () => {
+      // the click fires requests: the button stays dark while the prune runs.
+      removeButton.disabled = true;
+
+      const { useCases } = getAdminContext();
+
+      const result = await useCases.pruneTalkgroups(mode);
+
+      if (result.applied) {
+        found.replaceChildren();
+
+        showSnackbar(`${result.removed} ${result.removed === 1 ? 'talkgroup' : 'talkgroups'} removed`);
+
+        return;
+      }
+
+      if (result.pending) {
+        showSnackbar(`Prune refused — unsaved talkgroup edits in ${result.pending.join(', ')}`);
+      } else {
+        showSnackbar(`Prune failed at ${result.stage}${result.removed ? ` after ${result.removed} removed` : ''}`);
+      }
+
+      preview();
+    });
+
+    const top = document.createElement('div');
+    top.className = 'row top';
+    top.append(modeSelect, previewButton);
+
+    const bottom = document.createElement('div');
+    bottom.className = 'row bottom';
+    bottom.append(removeButton);
+
+    details.append(caption, top, found, bottom);
 
     return details;
   }

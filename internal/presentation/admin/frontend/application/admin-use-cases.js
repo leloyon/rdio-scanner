@@ -23,6 +23,7 @@
 import { computeTodos } from '../domain/todos.js';
 import { normalizeDirwatchRow } from '../domain/dirwatch.js';
 import { importTalkgroups, importUnits } from '../domain/csv-import.js';
+import { planPrune, plannedCount } from '../domain/talkgroup-prune.js';
 import { blacklistsTextInvalid } from '../domain/systems-validation.js';
 import { mcpSettingsInvalid } from '../domain/mcp-settings.js';
 import { appendBlacklistsEntry } from '../domain/blacklists.js';
@@ -663,6 +664,46 @@ export function createAdminUseCases({ api, storage, createSocket, store }) {
     return { applied: true };
   }
 
+  // previewPrune: what the prune tool would remove in the stored configuration, per system.
+  function previewPrune(mode) {
+    return planPrune(store.getState().config?.systems ?? [], mode);
+  }
+
+  // pruneTalkgroups: removes the planned talkgroups through the same talkgroups request the
+  // systems editor saves with, one system at a time. A system whose talkgroups have unsaved edits
+  // stops the whole prune before anything is sent.
+  async function pruneTalkgroups(mode) {
+    const plan = previewPrune(mode);
+
+    const pending = plan
+      .filter((entry) => {
+        const current = store.getState()[subSliceKey('talkgroups', entry.systemId)];
+
+        return current && (current.dirty || current.invalid || current.conflict);
+      })
+      .map((entry) => entry.systemLabel);
+
+    if (pending.length > 0) return { applied: false, pending };
+
+    let removed = 0;
+
+    for (const entry of plan) {
+      try {
+        updateSubSectionAndConfig(
+          'talkgroups',
+          entry.systemId,
+          await api.saveSubSection(entry.systemId, 'talkgroups', serializeSubSection('talkgroups', entry.kept)),
+        );
+
+        removed += entry.removed.length;
+      } catch {
+        return { applied: false, stage: entry.systemLabel, removed };
+      }
+    }
+
+    return { applied: true, removed: removed || plannedCount(plan) };
+  }
+
   async function changePassword(currentPassword, newPassword) {
     try {
       const res = await api.changePassword(currentPassword, newPassword);
@@ -693,6 +734,8 @@ export function createAdminUseCases({ api, storage, createSocket, store }) {
     setBlacklistsWorking,
     blacklistTalkgroup,
     importCsv,
+    previewPrune,
+    pruneTalkgroups,
     saveSubSection,
     reloadSubSection,
     discardSubSection,

@@ -82,14 +82,14 @@ test('every Tools panel icon is a valid Material Icons ligature', () => {
   }
 });
 
-test('the panels run Export config, Import config, the csv imports, then the password panel', () => {
+test('the panels run Export config, Import config, the csv imports, Prune talkgroups, then the password panel', () => {
   const el = toolsSection();
 
   const titles = findAll(el, (node) => node.tag === 'details').map(
     (panel) => texts(findAll(panel, (node) => node.className === 'row-title'))[0],
   );
 
-  assert.deepEqual(titles, ['Export config', 'Import config', 'Import talkgroups', 'Import units', 'Change password']);
+  assert.deepEqual(titles, ['Export config', 'Import config', 'Import talkgroups', 'Import units', 'Prune talkgroups', 'Change password']);
 });
 
 test('the export panel carries the export button in its row', () => {
