@@ -100,7 +100,7 @@ func newUploadFixture() *uploadFixture {
 		systems:     &fakes.Systems{},
 		groups:      &fakes.Groups{Stored: domain.Groups{{ID: 1, Label: "Ground"}}},
 		tags:        &fakes.Tags{Stored: domain.Tags{{ID: 10, Label: "Untagged"}}},
-		options:     &fakes.Options{Stored: domain.DefaultOptions()},
+		options:     &fakes.Options{Stored: uploadTestOptions()},
 		logs:        &fakes.Logs{},
 		hub:         fakes.NewHub(),
 		delayer:     &fakes.Delayer{Now: uploadMoment},
@@ -1581,4 +1581,13 @@ func TestCallUploadEndpointFilesAnOversizedListTruncation(t *testing.T) {
 	if !fixture.loggedAs(domain.LogSourceUpload, "frequencies list was truncated to 4096") {
 		t.Errorf("the truncation is not filed with the upload endpoint: %v", fixture.logs.Stored)
 	}
+}
+
+// uploadTestOptions are the default options with the blank-audio threshold off: the recordings these
+// tests upload are a few bytes long.
+func uploadTestOptions() domain.Options {
+	options := domain.DefaultOptions()
+	options.DuplicateBlankAudioSize = 0
+
+	return options
 }
