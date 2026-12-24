@@ -1,0 +1,45 @@
+# Lel Edition: build the release archives by hand, as a test build.
+# Start it from the Actions tab (Run workflow) and pick the targets.
+# It publishes nothing: the zips are attached to the run as downloadable artifacts.
+name: lel-build
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: 'Targets, space separated (windows-amd64 linux-amd64 linux-arm64 linux-arm linux-386 freebsd-amd64 macos-amd64 macos-arm64)'
+        default: 'windows-amd64'
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: docker/setup-buildx-action@v3
+      - name: Build the archives
+        env:
+          RDIO_CONTAINER_PROGRAM: docker
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          set -e
+          go run ./cmd/build client
+          for target in $TARGETS; do
+            go run ./cmd/build ffmpeg "$target"
+            go run ./cmd/build dist "$target"
+          done
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rdio-scanner-lel-test-build
+          path: dist/*.zip
+          if-no-files-found: error
