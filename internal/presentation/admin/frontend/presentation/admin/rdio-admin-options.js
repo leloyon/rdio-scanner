@@ -35,6 +35,7 @@ import { markRequired, onFieldEdit } from './row-builders.js';
 const NAME = 'options';
 
 const NUMBER_FIELDS = [
+  ['duplicateBlankAudioSize', 'Blank audio threshold', 0],
   ['duplicateDetectionTimeFrame', 'Duplicate call detection time frame', 1],
   ['maxClients', 'Max clients', 1],
   ['pruneDays', 'Prune days', 0],
@@ -77,6 +78,14 @@ const CONTROLS = [
     type: 'toggle',
     title: 'Disable Duplicate Call Detection',
     description: 'Disable duplicate audio file detection.',
+  },
+  {
+    key: 'duplicateBlankAudioSize',
+    type: 'number',
+    title: 'Blank Audio Threshold',
+    description: 'Reject incoming recordings smaller than this many bytes as blank. Set to 0 to disable.',
+    required: true,
+    min: 0,
   },
   {
     key: 'duplicateDetectionTimeFrame',

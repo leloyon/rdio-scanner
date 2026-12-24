@@ -285,6 +285,7 @@ type optionsView struct {
 	AutoPopulateOverwrite       bool   `json:"autoPopulateOverwrite"`
 	Branding                    string `json:"branding"`
 	DisableDuplicateDetection   bool   `json:"disableDuplicateDetection"`
+	DuplicateBlankAudioSize     uint   `json:"duplicateBlankAudioSize"`
 	DuplicateDetectionTimeFrame uint   `json:"duplicateDetectionTimeFrame"`
 	Email                       string `json:"email"`
 	KeypadBeeps                 string `json:"keypadBeeps"`
@@ -310,6 +311,7 @@ func optionsViewOf(deps Deps, options domain.Options) optionsView {
 		AutoPopulateOverwrite:       options.AutoPopulateOverwrite,
 		Branding:                    options.Branding,
 		DisableDuplicateDetection:   options.DisableDuplicateDetection,
+		DuplicateBlankAudioSize:     options.DuplicateBlankAudioSize,
 		DuplicateDetectionTimeFrame: options.DuplicateDetectionTimeFrame,
 		Email:                       options.Email,
 		KeypadBeeps:                 options.KeypadBeeps,

@@ -61,7 +61,7 @@ func newIngestFixture() *ingestFixture {
 		tags: &fakes.Tags{Stored: domain.Tags{
 			{ID: 10, Label: "Untagged"},
 		}},
-		options:     &fakes.Options{Stored: domain.DefaultOptions()},
+		options:     &fakes.Options{Stored: noBlankCheck(domain.DefaultOptions())},
 		logs:        &fakes.Logs{},
 		converter:   fakes.NewConverter(),
 		prober:      fakes.NewProber(),
@@ -2645,5 +2645,60 @@ func TestDeliveringCallsToASlowDownstreamDropsThemPastTheForwardingBound(t *test
 
 	if !fixture.loggedAs(domain.LogSourceDownstream, "was not forwarded") {
 		t.Errorf("logs = %v, want the calls dropped from forwarding to say so", fixture.logMessages())
+	}
+}
+
+// noBlankCheck turns the blank-audio threshold off for the fixtures, whose recordings are a few
+// bytes long; the tests of the threshold itself turn it back on.
+func noBlankCheck(options domain.Options) domain.Options {
+	options.DuplicateBlankAudioSize = 0
+
+	return options
+}
+
+func TestIngestCallRejectsABlankRecording(t *testing.T) {
+	fixture := newIngestFixture()
+	fixture.options.Stored.DuplicateBlankAudioSize = 3584
+
+	system := fixture.seedKnownSystem()
+
+	call := validIngestCall()
+	call.System = system
+	call.Talkgroup = system.Talkgroups[0]
+	call.Audio = make([]byte, 3583)
+
+	result, err := fixture.ingest(call)
+	if err != nil {
+		t.Fatalf("ingest: %v", err)
+	}
+
+	if result.Outcome != IngestCallBlank {
+		t.Errorf("outcome = %q, want %q", result.Outcome, IngestCallBlank)
+	}
+
+	if len(fixture.calls.Saved) != 0 {
+		t.Error("a blank call must not be stored")
+	}
+
+	call.Audio = make([]byte, 3584)
+
+	if result, err = fixture.ingest(call); err != nil || result.Outcome == IngestCallBlank {
+		t.Errorf("a recording at the threshold must be kept: %q, %v", result.Outcome, err)
+	}
+}
+
+func TestIngestCallKeepsASmallRecordingWhenTheBlankCheckIsOff(t *testing.T) {
+	fixture := newIngestFixture()
+	fixture.options.Stored.DuplicateBlankAudioSize = 0
+
+	system := fixture.seedKnownSystem()
+
+	call := validIngestCall()
+	call.System = system
+	call.Talkgroup = system.Talkgroups[0]
+	call.Audio = make([]byte, 45)
+
+	if result, err := fixture.ingest(call); err != nil || result.Outcome == IngestCallBlank {
+		t.Errorf("blank check off must keep a small recording: %q, %v", result.Outcome, err)
 	}
 }

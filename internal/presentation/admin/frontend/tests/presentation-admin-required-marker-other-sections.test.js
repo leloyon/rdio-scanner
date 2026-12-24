@@ -193,7 +193,7 @@ test('the options panel names the fields the webapp insists on', () => {
 
   assert.deepEqual(
     markedNames(el),
-    ['Duplicate Call Detection Time Frame', 'Keypad Beep Style', 'Max Clients', 'Prune Days'],
+    ['Blank Audio Threshold', 'Duplicate Call Detection Time Frame', 'Keypad Beep Style', 'Max Clients', 'Prune Days'],
     'the fields the options rules require carry the mark on their name',
   );
 });

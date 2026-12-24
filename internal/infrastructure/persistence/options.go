@@ -274,6 +274,11 @@ func applyOptionRow(options domain.Options, row optionRow) domain.Options {
 			options.DisableDuplicateDetection = v
 		}
 
+	case "duplicateBlankAudioSize":
+		if v, ok := row.value.(float64); ok {
+			options.DuplicateBlankAudioSize = uint(v)
+		}
+
 	case "duplicateDetectionTimeFrame":
 		if v, ok := row.value.(float64); ok {
 			options.DuplicateDetectionTimeFrame = uint(v)
@@ -425,6 +430,7 @@ func optionRows(options domain.Options) []optionRow {
 		{"autoPopulateOverwrite", options.AutoPopulateOverwrite},
 		{"branding", options.Branding},
 		{"disableDuplicateDetection", options.DisableDuplicateDetection},
+		{"duplicateBlankAudioSize", options.DuplicateBlankAudioSize},
 		{"duplicateDetectionTimeFrame", options.DuplicateDetectionTimeFrame},
 		{"email", options.Email},
 		{"keypadBeeps", options.KeypadBeeps},

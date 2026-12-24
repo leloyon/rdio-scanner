@@ -239,7 +239,7 @@ const SECTIONS = [
     section: 'options',
     page: () => attach('rdio-admin-options'),
     rule: () => optionsFieldErrors({}),
-    names: { duplicateDetectionTimeFrame: 'Duplicate Call Detection Time Frame', maxClients: 'Max Clients', pruneDays: 'Prune Days', keypadBeeps: 'Keypad Beep Style' },
+    names: { duplicateBlankAudioSize: 'Blank Audio Threshold', duplicateDetectionTimeFrame: 'Duplicate Call Detection Time Frame', maxClients: 'Max Clients', pruneDays: 'Prune Days', keypadBeeps: 'Keypad Beep Style' },
   },
   {
     section: 'change password',

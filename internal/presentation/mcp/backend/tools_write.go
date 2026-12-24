@@ -688,6 +688,7 @@ var writableSettings = []string{
 	"autoPopulateOverwrite",
 	"branding",
 	"disableDuplicateDetection",
+	"duplicateBlankAudioSize",
 	"duplicateDetectionTimeFrame",
 	"email",
 	"keypadBeeps",
@@ -725,6 +726,8 @@ func settingValue(options domain.Options, name string) any {
 		return options.Branding
 	case "disableDuplicateDetection":
 		return options.DisableDuplicateDetection
+	case "duplicateBlankAudioSize":
+		return options.DuplicateBlankAudioSize
 	case "duplicateDetectionTimeFrame":
 		return options.DuplicateDetectionTimeFrame
 	case "email":

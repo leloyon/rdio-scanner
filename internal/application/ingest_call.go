@@ -49,6 +49,9 @@ const (
 	// duplicate-detection window.
 	IngestCallDuplicate IngestCallOutcome = "duplicate"
 
+	// IngestCallBlank means the recording is smaller than the blank-audio threshold.
+	IngestCallBlank IngestCallOutcome = "blank"
+
 	// IngestCallFailed means the server could not complete a step it depends on.
 	IngestCallFailed IngestCallOutcome = "failed"
 )
@@ -450,6 +453,12 @@ func (handler *IngestCallHandler) Handle(ctx context.Context, cmd IngestCallComm
 		handler.log(ctx, domain.LogLevelWarn, domain.LogSourceIngest, fmt.Sprintf("the recording %s does not match any system or talkgroup the server knows", call.AudioFilename))
 
 		return IngestCallResult{Outcome: IngestCallUnknown}, nil
+	}
+
+	if options.DuplicateBlankAudioSize > 0 && uint(len(call.Audio)) < options.DuplicateBlankAudioSize {
+		logCall(domain.LogLevelWarn, call, fmt.Sprintf("blank call rejected (%d bytes)", len(call.Audio)))
+
+		return IngestCallResult{Outcome: IngestCallBlank}, nil
 	}
 
 	if !options.DisableDuplicateDetection {

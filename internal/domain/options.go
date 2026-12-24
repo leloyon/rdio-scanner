@@ -38,6 +38,10 @@ const DefaultAdminPassword = "rdio-scanner"
 // `duplicateDetectionTimeFrame` option that tunes it; a value of zero falls back to this.
 const DuplicateDetectionWindowMs = 500
 
+// DefaultBlankAudioSize is the default blank-audio threshold in bytes: a recording smaller
+// than this holds no speech worth keeping.
+const DefaultBlankAudioSize = 3584
+
 // SecretLength is the length of the signing secret persisted in the options table.
 const SecretLength = 256
 
@@ -57,6 +61,10 @@ type Options struct {
 
 	// DuplicateDetectionTimeFrame is the duplicate window in milliseconds.
 	DuplicateDetectionTimeFrame uint
+
+	// DuplicateBlankAudioSize is the size in bytes under which a received recording is
+	// rejected as blank. Zero turns the check off.
+	DuplicateBlankAudioSize uint
 
 	Email              string
 	KeypadBeeps        string
@@ -82,6 +90,7 @@ func DefaultOptions() Options {
 		DisableDuplicateDetection: false,
 
 		DuplicateDetectionTimeFrame: DuplicateDetectionWindowMs,
+		DuplicateBlankAudioSize:     DefaultBlankAudioSize,
 
 		KeypadBeeps:        "uniden",
 		MaxClients:         200,
@@ -169,6 +178,12 @@ func (options Options) ApplyMap(m map[string]any) Options {
 		options.DuplicateDetectionTimeFrame = uint(v)
 	} else {
 		options.DuplicateDetectionTimeFrame = DuplicateDetectionWindowMs
+	}
+
+	if v, ok := m["duplicateBlankAudioSize"].(float64); ok {
+		options.DuplicateBlankAudioSize = uint(v)
+	} else {
+		options.DuplicateBlankAudioSize = DefaultBlankAudioSize
 	}
 
 	if v, ok := m["email"].(string); ok {
