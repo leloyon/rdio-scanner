@@ -2241,7 +2241,7 @@ func TestTheContainerRunArgsAreTheOnesTheProgramUnderstands(t *testing.T) {
 		t.Errorf("podman is asked to run with %v, want %v", got, want)
 	}
 
-	want = []string{"run", "--rm", "--user", strconv.Itoa(os.Getuid()) + ":" + strconv.Itoa(os.Getgid()), "--env", "HOME=/tmp"}
+	want = []string{"run", "--rm", "--user", strconv.Itoa(os.Getuid()) + ":" + strconv.Itoa(os.Getgid()), "--env", "HOME=/tmp", "--env", "WINEPREFIX=/tmp/wineprefix"}
 
 	if got := docker.run(); !sameArgs(got, want) {
 		t.Errorf("docker is asked to run with %v, want %v: the files it writes have to belong to the operator who ran the build",

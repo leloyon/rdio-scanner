@@ -113,9 +113,9 @@ type theContainerProgram struct {
 
 func (p theContainerProgram) run() []string {
 	if p.name == dockerProgram {
-		// docker runs as the operator's own user, which has no home folder in the container: wine, which
-		// proves the Windows ffmpeg, makes its prefix under HOME and fails on the root folder
-		return []string{"run", "--rm", "--user", strconv.Itoa(os.Getuid()) + ":" + strconv.Itoa(os.Getgid()), "--env", "HOME=/tmp"}
+		// docker runs as the operator's own user, with no home folder in the container and a /tmp it does not own: wine, which
+		// proves the Windows ffmpeg, needs a prefix folder of its own to create
+		return []string{"run", "--rm", "--user", strconv.Itoa(os.Getuid()) + ":" + strconv.Itoa(os.Getgid()), "--env", "HOME=/tmp", "--env", "WINEPREFIX=/tmp/wineprefix"}
 	}
 
 	return []string{"run", "--rm", "--userns=host"}
