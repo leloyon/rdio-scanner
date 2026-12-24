@@ -4,6 +4,9 @@
 name: lel-build
 
 on:
+  # a push to the lel-build branch starts it too, since a hand-start needs the file on the default branch
+  push:
+    branches: ['lel-build']
   workflow_dispatch:
     inputs:
       targets:
@@ -29,7 +32,7 @@ jobs:
       - name: Build the archives
         env:
           RDIO_CONTAINER_PROGRAM: docker
-          TARGETS: ${{ inputs.targets }}
+          TARGETS: ${{ inputs.targets || 'windows-amd64' }}
         run: |
           set -e
           go run ./cmd/build client
