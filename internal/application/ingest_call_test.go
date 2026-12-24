@@ -2702,3 +2702,35 @@ func TestIngestCallKeepsASmallRecordingWhenTheBlankCheckIsOff(t *testing.T) {
 		t.Errorf("blank check off must keep a small recording: %q, %v", result.Outcome, err)
 	}
 }
+
+func TestIngestCallNormalizesAListedTalkgroupEvenWithConversionDisabled(t *testing.T) {
+	fixture := newIngestFixture()
+	fixture.options.Stored.AudioConversion = domain.AudioConversionDisabled
+
+	system := fixture.seedKnownSystem()
+
+	call := validIngestCall()
+	call.System = system
+	call.Talkgroup = system.Talkgroups[0]
+
+	fixture.options.Stored.NormalizeTalkgroups = fmt.Sprintf("%d:%d:loud", system.SystemRef, call.Talkgroup.TalkgroupRef)
+
+	if _, err := fixture.ingest(call); err != nil {
+		t.Fatalf("ingest: %v", err)
+	}
+
+	if len(fixture.converter.Modes) != 1 || fixture.converter.Modes[0] != domain.AudioConversionEnabledLoudNorm {
+		t.Errorf("conversion modes = %v, want one loud normalization", fixture.converter.Modes)
+	}
+
+	fixture.converter.Modes = nil
+	fixture.options.Stored.NormalizeTalkgroups = ""
+
+	if _, err := fixture.ingest(call); err != nil {
+		t.Fatalf("ingest: %v", err)
+	}
+
+	if len(fixture.converter.Modes) != 0 {
+		t.Errorf("an unlisted talkgroup was converted with conversion disabled: %v", fixture.converter.Modes)
+	}
+}

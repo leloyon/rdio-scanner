@@ -609,7 +609,10 @@ func (handler *IngestCallHandler) convertAudio(ctx context.Context, call *domain
 	// nothing, and runs the configured conversion all the same.
 	known := call.AudioLength > 0
 
-	if options.AudioConversion == domain.AudioConversionDisabled {
+	// The global conversion mode, unless the Normalize Talkgroups option lists this talkgroup.
+	mode := domain.EffectiveAudioMode(options.AudioConversion, options.NormalizeTalkgroups, call.System.SystemRef, call.Talkgroup.TalkgroupRef)
+
+	if mode == domain.AudioConversionDisabled {
 		if !known {
 			handler.probeLength(ctx, call)
 		}
@@ -633,7 +636,7 @@ func (handler *IngestCallHandler) convertAudio(ctx context.Context, call *domain
 		Filename: call.AudioFilename,
 		Mime:     call.AudioMime,
 		Data:     call.Audio,
-	}, options.AudioConversion, metadata)
+	}, mode, metadata)
 	if err != nil {
 		// The original audio is kept, and it is that kept audio the probe measures, so
 		// the stored call's length describes the stored call's audio.

@@ -693,6 +693,7 @@ var writableSettings = []string{
 	"email",
 	"keypadBeeps",
 	"maxClients",
+	"normalizeTalkgroups",
 	"pruneDays",
 	"showListenersCount",
 	"sortTalkgroups",
@@ -736,6 +737,8 @@ func settingValue(options domain.Options, name string) any {
 		return options.KeypadBeeps
 	case "maxClients":
 		return options.MaxClients
+	case "normalizeTalkgroups":
+		return options.NormalizeTalkgroups
 	case "pruneDays":
 		return options.PruneDays
 	case "showListenersCount":

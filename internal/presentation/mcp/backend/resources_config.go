@@ -290,6 +290,7 @@ type optionsView struct {
 	Email                       string `json:"email"`
 	KeypadBeeps                 string `json:"keypadBeeps"`
 	MaxClients                  uint   `json:"maxClients"`
+	NormalizeTalkgroups         string `json:"normalizeTalkgroups"`
 	PruneDays                   uint   `json:"pruneDays"`
 	ShowListenersCount          bool   `json:"showListenersCount"`
 	SortTalkgroups              bool   `json:"sortTalkgroups"`
@@ -316,6 +317,7 @@ func optionsViewOf(deps Deps, options domain.Options) optionsView {
 		Email:                       options.Email,
 		KeypadBeeps:                 options.KeypadBeeps,
 		MaxClients:                  options.MaxClients,
+		NormalizeTalkgroups:         options.NormalizeTalkgroups,
 		PruneDays:                   options.PruneDays,
 		ShowListenersCount:          options.ShowListenersCount,
 		SortTalkgroups:              options.SortTalkgroups,

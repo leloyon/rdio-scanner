@@ -304,6 +304,11 @@ func applyOptionRow(options domain.Options, row optionRow) domain.Options {
 			options.MaxClients = uint(v)
 		}
 
+	case "normalizeTalkgroups":
+		if v, ok := row.value.(string); ok {
+			options.NormalizeTalkgroups = v
+		}
+
 	case "pruneDays":
 		if v, ok := row.value.(float64); ok {
 			options.PruneDays = uint(v)
@@ -435,6 +440,7 @@ func optionRows(options domain.Options) []optionRow {
 		{"email", options.Email},
 		{"keypadBeeps", options.KeypadBeeps},
 		{"maxClients", options.MaxClients},
+		{"normalizeTalkgroups", options.NormalizeTalkgroups},
 		{"pruneDays", options.PruneDays},
 		{"secret", options.Secret},
 		{"showListenersCount", options.ShowListenersCount},

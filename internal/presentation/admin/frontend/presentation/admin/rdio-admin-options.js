@@ -121,6 +121,13 @@ const CONTROLS = [
     min: 1,
   },
   {
+    key: 'normalizeTalkgroups',
+    type: 'text',
+    title: 'Normalize Talkgroups',
+    description:
+      'Talkgroups whose new calls are always converted and normalized, even when Audio Conversion is disabled. Separate entries with commas or spaces: 1:101 (system 1, talkgroup 101), 1:101:loud (loud normalization); use the word all in place of the talkgroup number for every talkgroup of a system.',
+  },
+  {
     key: 'pruneDays',
     type: 'number',
     title: 'Prune Days',

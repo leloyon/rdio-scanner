@@ -66,10 +66,15 @@ type Options struct {
 	// rejected as blank. Zero turns the check off.
 	DuplicateBlankAudioSize uint
 
-	Email              string
-	KeypadBeeps        string
-	MaxClients         uint
-	PruneDays          uint
+	Email       string
+	KeypadBeeps string
+	MaxClients  uint
+	PruneDays   uint
+
+	// NormalizeTalkgroups lists the talkgroups whose calls are converted and normalized
+	// whatever the global audio conversion is (see EffectiveAudioMode).
+	NormalizeTalkgroups string
+
 	ShowListenersCount bool
 	SortTalkgroups     bool
 
@@ -200,6 +205,10 @@ func (options Options) ApplyMap(m map[string]any) Options {
 		options.MaxClients = uint(v)
 	} else {
 		options.MaxClients = 200
+	}
+
+	if v, ok := m["normalizeTalkgroups"].(string); ok {
+		options.NormalizeTalkgroups = v
 	}
 
 	if v, ok := m["pruneDays"].(float64); ok {

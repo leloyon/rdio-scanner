@@ -149,7 +149,7 @@ func TestAdminOptionsCarryNoPasswordAndNoSecret(t *testing.T) {
 
 	want := `{"audioConversion":0,"autoPopulate":false,"autoPopulateOverwrite":false,"branding":"Capture Dispatch",` +
 		`"disableDuplicateDetection":true,"duplicateBlankAudioSize":0,"duplicateDetectionTimeFrame":0,"email":"dispatch@example.com",` +
-		`"keypadBeeps":"uniden","maxClients":200,"pruneDays":7,` +
+		`"keypadBeeps":"uniden","maxClients":200,"normalizeTalkgroups":"","pruneDays":7,` +
 		`"showListenersCount":true,"sortTalkgroups":true}`
 
 	if got != want {
