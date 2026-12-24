@@ -55,7 +55,7 @@ func TestTheServerLogViewNamesThePartOfTheServerThatWroteEachEntry(t *testing.T)
 		systemRef: 10001,
 		talkgroup: 1514000,
 		filename:  "wording.wav",
-		audio:     recording(2048),
+		audio:     recording(4096),
 		at:        time.Now().Truncate(time.Millisecond),
 	})
 
