@@ -269,11 +269,15 @@ func applyOptionRow(options domain.Options, row optionRow) domain.Options {
 			options.DisableDuplicateDetection = v
 		}
 
-	// Retired options: `dimmerDelay`, `duplicateDetectionTimeframe`,
-	// `playbackGoesLive` and `time12hFormat` rows in a migrated legacy database are
-	// read and dropped — the scanner webapp owns the dimmer delay and the browser
-	// locale the time format, the duplicate window is the domain constant, and
-	// playback always goes live.
+	case "duplicateDetectionTimeFrame":
+		if v, ok := row.value.(float64); ok {
+			options.DuplicateDetectionTimeFrame = uint(v)
+		}
+
+	// Retired options: `dimmerDelay`, `playbackGoesLive` and `time12hFormat` rows in a
+	// migrated legacy database are read and dropped — the scanner webapp owns the
+	// dimmer delay and the browser locale the time format, and playback always goes
+	// live. `duplicateDetectionTimeFrame` is kept by the Lel Edition.
 
 	case "email":
 		if v, ok := row.value.(string); ok {
@@ -415,6 +419,7 @@ func optionRows(options domain.Options) []optionRow {
 		{"autoPopulate", options.AutoPopulate},
 		{"branding", options.Branding},
 		{"disableDuplicateDetection", options.DisableDuplicateDetection},
+		{"duplicateDetectionTimeFrame", options.DuplicateDetectionTimeFrame},
 		{"email", options.Email},
 		{"keypadBeeps", options.KeypadBeeps},
 		{"maxClients", options.MaxClients},

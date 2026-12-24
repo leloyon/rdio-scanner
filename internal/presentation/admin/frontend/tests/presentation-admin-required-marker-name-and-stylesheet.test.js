@@ -155,7 +155,7 @@ const MARKED_SHAPES = [
   ['units row', () => addRow(attach('rdio-admin-units')), ['Label']],
   ['groups row', () => addRow(attach('rdio-admin-groups')), ['Label']],
   ['tags row', () => addRow(attach('rdio-admin-tags')), ['Label']],
-  ['options panel', () => attach('rdio-admin-options'), ['Keypad Beep Style', 'Max Clients', 'Prune Days']],
+  ['options panel', () => attach('rdio-admin-options'), ['Duplicate Call Detection Time Frame', 'Keypad Beep Style', 'Max Clients', 'Prune Days']],
   [
     'change password panel',
     () => panels(attach('rdio-admin-tools')).find((panel) => texts(findAll(panel, (child) => child.className?.split(/\s+/).includes('row-title')))[0] === 'Change password'),

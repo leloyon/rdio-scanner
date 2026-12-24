@@ -215,7 +215,7 @@ const SURVIVORS = [
     tag: 'rdio-admin-options',
     storeKey: () => 'section:options',
     hasRows: false,
-    expected: ['Keypad Beep Style', 'Max Clients', 'Prune Days'],
+    expected: ['Duplicate Call Detection Time Frame', 'Keypad Beep Style', 'Max Clients', 'Prune Days'],
     operations: ['discarding the section'],
     replaced: () => ({ audioConversion: 'opus', autoPopulate: true, branding: 'Scanner', disableDuplicateDetection: 1, email: 'dispatch@example.test', keypadBeeps: 'whistler', maxClients: 9, pruneDays: 14, showListenersCount: 1, sortTalkgroups: true }),
   },

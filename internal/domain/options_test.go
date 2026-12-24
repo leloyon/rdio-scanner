@@ -150,19 +150,36 @@ func TestApplyMapLegacyDisableAudioConversion(t *testing.T) {
 }
 
 // TestApplyMapIgnoresTheRetiredOptions pins the retirement of the 12-hour format,
-// dimmer delay, duplicate detection time frame and playback-goes-live options: a
-// submitted body that still carries them (a legacy admin page, a migrated config)
-// changes nothing, and the duplicate window stays the domain constant.
+// dimmer delay and playback-goes-live options: a submitted body that still carries
+// them (a legacy admin page, a migrated config) changes nothing.
 func TestApplyMapIgnoresTheRetiredOptions(t *testing.T) {
 	o := DefaultOptions().ApplyMap(map[string]any{
-		"dimmerDelay":                 float64(9000),
-		"duplicateDetectionTimeFrame": float64(1500),
-		"playbackGoesLive":            true,
-		"time12hFormat":               true,
+		"dimmerDelay":      float64(9000),
+		"playbackGoesLive": true,
+		"time12hFormat":    true,
 	})
 
 	if got, want := o.DuplicateDetectionWindow(), 500*time.Millisecond; got != want {
-		t.Errorf("DuplicateDetectionWindow = %v, want the 500 ms constant with the submitted time frame ignored", got)
+		t.Errorf("DuplicateDetectionWindow = %v, want %v", got, want)
+	}
+}
+
+// TestApplyMapKeepsTheDuplicateTimeFrame pins the Lel Edition option: the submitted time
+// frame is the duplicate window, and a body without it, or with zero, uses 500 ms.
+func TestApplyMapKeepsTheDuplicateTimeFrame(t *testing.T) {
+	o := DefaultOptions().ApplyMap(map[string]any{"duplicateDetectionTimeFrame": float64(1500)})
+
+	if got, want := o.DuplicateDetectionWindow(), 1500*time.Millisecond; got != want {
+		t.Errorf("DuplicateDetectionWindow = %v, want %v", got, want)
+	}
+
+	if got, want := DefaultOptions().ApplyMap(map[string]any{}).DuplicateDetectionWindow(), 500*time.Millisecond; got != want {
+		t.Errorf("missing time frame: DuplicateDetectionWindow = %v, want %v", got, want)
+	}
+
+	o = DefaultOptions().ApplyMap(map[string]any{"duplicateDetectionTimeFrame": float64(0)})
+	if got, want := o.DuplicateDetectionWindow(), 500*time.Millisecond; got != want {
+		t.Errorf("zero time frame: DuplicateDetectionWindow = %v, want %v", got, want)
 	}
 }
 

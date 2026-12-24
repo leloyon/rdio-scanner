@@ -372,16 +372,17 @@ type OptionsPayload domain.Options
 
 // optionsBody is the settings an administrator is shown, in the order they are written.
 type optionsBody struct {
-	AudioConversion           uint   `json:"audioConversion"`
-	AutoPopulate              bool   `json:"autoPopulate"`
-	Branding                  string `json:"branding"`
-	DisableDuplicateDetection bool   `json:"disableDuplicateDetection"`
-	Email                     string `json:"email"`
-	KeypadBeeps               string `json:"keypadBeeps"`
-	MaxClients                uint   `json:"maxClients"`
-	PruneDays                 uint   `json:"pruneDays"`
-	ShowListenersCount        bool   `json:"showListenersCount"`
-	SortTalkgroups            bool   `json:"sortTalkgroups"`
+	AudioConversion             uint   `json:"audioConversion"`
+	AutoPopulate                bool   `json:"autoPopulate"`
+	Branding                    string `json:"branding"`
+	DisableDuplicateDetection   bool   `json:"disableDuplicateDetection"`
+	DuplicateDetectionTimeFrame uint   `json:"duplicateDetectionTimeFrame"`
+	Email                       string `json:"email"`
+	KeypadBeeps                 string `json:"keypadBeeps"`
+	MaxClients                  uint   `json:"maxClients"`
+	PruneDays                   uint   `json:"pruneDays"`
+	ShowListenersCount          bool   `json:"showListenersCount"`
+	SortTalkgroups              bool   `json:"sortTalkgroups"`
 }
 
 // MarshalJSON writes the settings.
@@ -389,15 +390,16 @@ func (payload OptionsPayload) MarshalJSON() ([]byte, error) {
 	options := domain.Options(payload)
 
 	return json.Marshal(optionsBody{
-		AudioConversion:           options.AudioConversion,
-		AutoPopulate:              options.AutoPopulate,
-		Branding:                  options.Branding,
-		DisableDuplicateDetection: options.DisableDuplicateDetection,
-		Email:                     options.Email,
-		KeypadBeeps:               options.KeypadBeeps,
-		MaxClients:                options.MaxClients,
-		PruneDays:                 options.PruneDays,
-		ShowListenersCount:        options.ShowListenersCount,
-		SortTalkgroups:            options.SortTalkgroups,
+		AudioConversion:             options.AudioConversion,
+		AutoPopulate:                options.AutoPopulate,
+		Branding:                    options.Branding,
+		DisableDuplicateDetection:   options.DisableDuplicateDetection,
+		DuplicateDetectionTimeFrame: options.DuplicateDetectionTimeFrame,
+		Email:                       options.Email,
+		KeypadBeeps:                 options.KeypadBeeps,
+		MaxClients:                  options.MaxClients,
+		PruneDays:                   options.PruneDays,
+		ShowListenersCount:          options.ShowListenersCount,
+		SortTalkgroups:              options.SortTalkgroups,
 	})
 }

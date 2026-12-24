@@ -33,9 +33,9 @@ const (
 // reports that the password needs changing.
 const DefaultAdminPassword = "rdio-scanner"
 
-// DuplicateDetectionWindowMs is how close two calls on the same system, talkgroup and
-// site must be to count as duplicates. The option that used to tune it is retired; the
-// window is a domain constant.
+// DuplicateDetectionWindowMs is the default for how close two calls on the same system,
+// talkgroup and site must be to count as duplicates. The Lel Edition keeps the
+// `duplicateDetectionTimeFrame` option that tunes it; a value of zero falls back to this.
 const DuplicateDetectionWindowMs = 500
 
 // SecretLength is the length of the signing secret persisted in the options table.
@@ -49,12 +49,16 @@ type Options struct {
 	AutoPopulate              bool
 	Branding                  string
 	DisableDuplicateDetection bool
-	Email                     string
-	KeypadBeeps               string
-	MaxClients                uint
-	PruneDays                 uint
-	ShowListenersCount        bool
-	SortTalkgroups            bool
+
+	// DuplicateDetectionTimeFrame is the duplicate window in milliseconds.
+	DuplicateDetectionTimeFrame uint
+
+	Email              string
+	KeypadBeeps        string
+	MaxClients         uint
+	PruneDays          uint
+	ShowListenersCount bool
+	SortTalkgroups     bool
 
 	// AdminPasswordHash is the bcrypt hash produced outside the domain; the domain
 	// only stores and reports it.
@@ -71,11 +75,14 @@ func DefaultOptions() Options {
 		AudioConversion:           AudioConversionEnabled,
 		AutoPopulate:              true,
 		DisableDuplicateDetection: false,
-		KeypadBeeps:               "uniden",
-		MaxClients:                200,
-		PruneDays:                 7,
-		ShowListenersCount:        false,
-		SortTalkgroups:            false,
+
+		DuplicateDetectionTimeFrame: DuplicateDetectionWindowMs,
+
+		KeypadBeeps:        "uniden",
+		MaxClients:         200,
+		PruneDays:          7,
+		ShowListenersCount: false,
+		SortTalkgroups:     false,
 
 		AdminPasswordNeedChange: true,
 	}
@@ -147,6 +154,12 @@ func (options Options) ApplyMap(m map[string]any) Options {
 		options.DisableDuplicateDetection = false
 	}
 
+	if v, ok := m["duplicateDetectionTimeFrame"].(float64); ok {
+		options.DuplicateDetectionTimeFrame = uint(v)
+	} else {
+		options.DuplicateDetectionTimeFrame = DuplicateDetectionWindowMs
+	}
+
 	if v, ok := m["email"].(string); ok {
 		options.Email = v
 	}
@@ -185,13 +198,18 @@ func (options Options) ApplyMap(m map[string]any) Options {
 }
 
 // DuplicateDetectionWindow is how close two calls must be to count as duplicates; a
-// zero window means detection is disabled. The window is the domain constant.
+// zero window means detection is disabled. The window is the configured time frame,
+// or the default when none is set.
 func (options Options) DuplicateDetectionWindow() time.Duration {
 	if options.DisableDuplicateDetection {
 		return 0
 	}
 
-	return time.Duration(DuplicateDetectionWindowMs) * time.Millisecond
+	if options.DuplicateDetectionTimeFrame == 0 {
+		return time.Duration(DuplicateDetectionWindowMs) * time.Millisecond
+	}
+
+	return time.Duration(options.DuplicateDetectionTimeFrame) * time.Millisecond
 }
 
 // PruneBefore is the instant before which calls and logs are old enough to be pruned.

@@ -35,6 +35,7 @@ import { markRequired, onFieldEdit } from './row-builders.js';
 const NAME = 'options';
 
 const NUMBER_FIELDS = [
+  ['duplicateDetectionTimeFrame', 'Duplicate call detection time frame', 1],
   ['maxClients', 'Max clients', 1],
   ['pruneDays', 'Prune days', 0],
 ];
@@ -70,6 +71,14 @@ const CONTROLS = [
     type: 'toggle',
     title: 'Disable Duplicate Call Detection',
     description: 'Disable duplicate audio file detection.',
+  },
+  {
+    key: 'duplicateDetectionTimeFrame',
+    type: 'number',
+    title: 'Duplicate Call Detection Time Frame',
+    description: 'How close, in milliseconds, two calls on the same system, talkgroup and site must be to count as duplicates.',
+    required: true,
+    min: 1,
   },
   {
     key: 'email',

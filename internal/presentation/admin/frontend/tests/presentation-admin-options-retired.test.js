@@ -69,13 +69,12 @@ test('the retired options have no control in the options section', () => {
   for (const retired of [
     '12-Hour Time Format',
     'Dimmer Delay',
-    'Duplicate Call Detection Time Frame',
     'Playback Mode Goes Live',
   ]) {
     assert.ok(!titles.includes(retired), `the section still shows the ${retired} control`);
   }
 
-  for (const kept of ['Max Clients', 'Prune Days', 'Branding Label', 'Keypad Beep Style']) {
+  for (const kept of ['Max Clients', 'Prune Days', 'Branding Label', 'Keypad Beep Style', 'Duplicate Call Detection Time Frame']) {
     assert.ok(titles.includes(kept), `the section lost the ${kept} control`);
   }
 });

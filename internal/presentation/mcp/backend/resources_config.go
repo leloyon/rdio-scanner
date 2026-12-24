@@ -280,18 +280,19 @@ func registerConfigResources(target *mcp.Server, deps Deps) {
 
 // optionsView is the options section, with the secrets marked as masked.
 type optionsView struct {
-	AudioConversion           uint   `json:"audioConversion"`
-	AutoPopulate              bool   `json:"autoPopulate"`
-	Branding                  string `json:"branding"`
-	DisableDuplicateDetection bool   `json:"disableDuplicateDetection"`
-	Email                     string `json:"email"`
-	KeypadBeeps               string `json:"keypadBeeps"`
-	MaxClients                uint   `json:"maxClients"`
-	PruneDays                 uint   `json:"pruneDays"`
-	ShowListenersCount        bool   `json:"showListenersCount"`
-	SortTalkgroups            bool   `json:"sortTalkgroups"`
-	PasswordNeedsChange       bool   `json:"passwordNeedsChange"`
-	Version                   string `json:"version"`
+	AudioConversion             uint   `json:"audioConversion"`
+	AutoPopulate                bool   `json:"autoPopulate"`
+	Branding                    string `json:"branding"`
+	DisableDuplicateDetection   bool   `json:"disableDuplicateDetection"`
+	DuplicateDetectionTimeFrame uint   `json:"duplicateDetectionTimeFrame"`
+	Email                       string `json:"email"`
+	KeypadBeeps                 string `json:"keypadBeeps"`
+	MaxClients                  uint   `json:"maxClients"`
+	PruneDays                   uint   `json:"pruneDays"`
+	ShowListenersCount          bool   `json:"showListenersCount"`
+	SortTalkgroups              bool   `json:"sortTalkgroups"`
+	PasswordNeedsChange         bool   `json:"passwordNeedsChange"`
+	Version                     string `json:"version"`
 
 	// Masked names the fields this inventory deliberately does not answer.
 	Masked []string `json:"masked"`
@@ -303,19 +304,20 @@ type optionsView struct {
 // the secrets kept out of both.
 func optionsViewOf(deps Deps, options domain.Options) optionsView {
 	return optionsView{
-		AudioConversion:           options.AudioConversion,
-		AutoPopulate:              options.AutoPopulate,
-		Branding:                  options.Branding,
-		DisableDuplicateDetection: options.DisableDuplicateDetection,
-		Email:                     options.Email,
-		KeypadBeeps:               options.KeypadBeeps,
-		MaxClients:                options.MaxClients,
-		PruneDays:                 options.PruneDays,
-		ShowListenersCount:        options.ShowListenersCount,
-		SortTalkgroups:            options.SortTalkgroups,
-		PasswordNeedsChange:       options.AdminPasswordNeedChange,
-		Version:                   deps.Version,
-		Masked:                    []string{"adminPasswordHash", "secret"},
+		AudioConversion:             options.AudioConversion,
+		AutoPopulate:                options.AutoPopulate,
+		Branding:                    options.Branding,
+		DisableDuplicateDetection:   options.DisableDuplicateDetection,
+		DuplicateDetectionTimeFrame: options.DuplicateDetectionTimeFrame,
+		Email:                       options.Email,
+		KeypadBeeps:                 options.KeypadBeeps,
+		MaxClients:                  options.MaxClients,
+		PruneDays:                   options.PruneDays,
+		ShowListenersCount:          options.ShowListenersCount,
+		SortTalkgroups:              options.SortTalkgroups,
+		PasswordNeedsChange:         options.AdminPasswordNeedChange,
+		Version:                     deps.Version,
+		Masked:                      []string{"adminPasswordHash", "secret"},
 	}
 }
 

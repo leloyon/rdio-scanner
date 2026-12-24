@@ -186,7 +186,7 @@ const MARKED_CONTROLS = [
   ['API keys row', () => addRow(attach('rdio-admin-apikeys')), ['Ident', 'Key']],
   ['downstreams row', () => addRow(attach('rdio-admin-downstreams')), ['API key', 'URL']],
   ['dirwatch row', () => addRow(attach('rdio-admin-dirwatch')), ['Directory']],
-  ['options panel', () => attach('rdio-admin-options'), ['Keypad Beep Style', 'Max Clients', 'Prune Days']],
+  ['options panel', () => attach('rdio-admin-options'), ['Duplicate Call Detection Time Frame', 'Keypad Beep Style', 'Max Clients', 'Prune Days']],
   ['change password panel', passwordPanel, ['Current password', 'New password', 'Verify new password']],
 ];
 
