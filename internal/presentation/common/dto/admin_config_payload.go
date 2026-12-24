@@ -374,6 +374,7 @@ type OptionsPayload domain.Options
 type optionsBody struct {
 	AudioConversion             uint   `json:"audioConversion"`
 	AutoPopulate                bool   `json:"autoPopulate"`
+	AutoPopulateOverwrite       bool   `json:"autoPopulateOverwrite"`
 	Branding                    string `json:"branding"`
 	DisableDuplicateDetection   bool   `json:"disableDuplicateDetection"`
 	DuplicateDetectionTimeFrame uint   `json:"duplicateDetectionTimeFrame"`
@@ -392,6 +393,7 @@ func (payload OptionsPayload) MarshalJSON() ([]byte, error) {
 	return json.Marshal(optionsBody{
 		AudioConversion:             options.AudioConversion,
 		AutoPopulate:                options.AutoPopulate,
+		AutoPopulateOverwrite:       options.AutoPopulateOverwrite,
 		Branding:                    options.Branding,
 		DisableDuplicateDetection:   options.DisableDuplicateDetection,
 		DuplicateDetectionTimeFrame: options.DuplicateDetectionTimeFrame,

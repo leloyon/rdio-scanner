@@ -486,6 +486,7 @@ func TestIngestCallRenamesAConfiguredLabelInsideTheAutoPopulateGate(t *testing.T
 	for _, testCase := range cases {
 		fixture := newIngestFixture()
 		fixture.options.Stored.AutoPopulate = testCase.optionAutoPop
+		fixture.options.Stored.AutoPopulateOverwrite = true
 
 		system := domain.System{ID: 1, SystemRef: 4, Label: "Gaston County Conventional", AutoPopulate: testCase.systemAutoPop}
 		system.Talkgroups = domain.Talkgroups{{ID: 10, TalkgroupRef: 1514000, Label: "Dispatch 1", Name: "Dispatch 1"}}

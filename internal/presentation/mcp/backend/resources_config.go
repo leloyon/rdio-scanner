@@ -282,6 +282,7 @@ func registerConfigResources(target *mcp.Server, deps Deps) {
 type optionsView struct {
 	AudioConversion             uint   `json:"audioConversion"`
 	AutoPopulate                bool   `json:"autoPopulate"`
+	AutoPopulateOverwrite       bool   `json:"autoPopulateOverwrite"`
 	Branding                    string `json:"branding"`
 	DisableDuplicateDetection   bool   `json:"disableDuplicateDetection"`
 	DuplicateDetectionTimeFrame uint   `json:"duplicateDetectionTimeFrame"`
@@ -306,6 +307,7 @@ func optionsViewOf(deps Deps, options domain.Options) optionsView {
 	return optionsView{
 		AudioConversion:             options.AudioConversion,
 		AutoPopulate:                options.AutoPopulate,
+		AutoPopulateOverwrite:       options.AutoPopulateOverwrite,
 		Branding:                    options.Branding,
 		DisableDuplicateDetection:   options.DisableDuplicateDetection,
 		DuplicateDetectionTimeFrame: options.DuplicateDetectionTimeFrame,

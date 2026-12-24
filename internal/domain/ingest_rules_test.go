@@ -115,6 +115,7 @@ func TestResolveSiteFindsTheSiteTheCallClaimsUnderTheSystemItLandsOn(t *testing.
 
 func TestShouldCreateTalkgroupRequiresAReferenceAndAutoPopulate(t *testing.T) {
 	auto := DefaultOptions()
+	auto.AutoPopulateOverwrite = true
 
 	if !ShouldCreateTalkgroup(auto, System{}, IngestMeta{TalkgroupRef: 100}) {
 		t.Error("with the server-wide auto-populate option, a claimed reference must create the talkgroup")
@@ -122,6 +123,7 @@ func TestShouldCreateTalkgroupRequiresAReferenceAndAutoPopulate(t *testing.T) {
 
 	manual := DefaultOptions()
 	manual.AutoPopulate = false
+	manual.AutoPopulateOverwrite = true
 
 	if ShouldCreateTalkgroup(manual, System{}, IngestMeta{TalkgroupRef: 100}) {
 		t.Error("with auto-populate off everywhere, the talkgroup must not be created")
@@ -194,8 +196,10 @@ func TestNewTalkgroupUsesClaimedLabelsOrPlaceholders(t *testing.T) {
 // option or the owning system's own flag. What the stored label was does not decide it.
 func TestShouldRepairTalkgroupLabelsIsTheAutoPopulateGate(t *testing.T) {
 	auto := DefaultOptions()
+	auto.AutoPopulateOverwrite = true
 	manual := DefaultOptions()
 	manual.AutoPopulate = false
+	manual.AutoPopulateOverwrite = true
 
 	claim := IngestMeta{TalkgroupRef: 100, TalkgroupLabel: "Fire Dispatch", TalkgroupName: "Main Fire Dispatch"}
 
@@ -239,6 +243,7 @@ func TestShouldRepairTalkgroupLabelsIsTheAutoPopulateGate(t *testing.T) {
 
 func TestRepairedTalkgroupRenamesTheLabelAndKeepsAConfiguredName(t *testing.T) {
 	auto := DefaultOptions()
+	auto.AutoPopulateOverwrite = true
 
 	generated := Talkgroup{TalkgroupRef: 100, Label: "100", Name: "Talkgroup 100"}
 
@@ -383,5 +388,37 @@ func TestClaimedUnitsPairReferencesWithLabels(t *testing.T) {
 
 	if got := (IngestMeta{}).ClaimedUnits(); len(got) != 0 {
 		t.Errorf("ClaimedUnits with no claim = %+v, want an empty collection", got)
+	}
+}
+
+// With the Lel Edition overwrite option off (the default) a call fills in the placeholders
+// auto-populate wrote and leaves any label or name a person set alone.
+func TestRepairedTalkgroupKeepsConfiguredLabelsWhenOverwriteIsOff(t *testing.T) {
+	options := DefaultOptions()
+
+	if options.AutoPopulateOverwrite {
+		t.Fatal("Auto Populate Overwrites Talkgroups must be off by default")
+	}
+
+	claim := IngestMeta{TalkgroupRef: 100, TalkgroupLabel: "Fire Dispatch", TalkgroupName: "Main Fire Dispatch"}
+
+	configured := Talkgroup{TalkgroupRef: 100, Label: "Dispatch 1", Name: "Dispatch One"}
+	if got, changed := RepairedTalkgroup(options, System{}, claim, configured); changed || got.Label != configured.Label || got.Name != configured.Name {
+		t.Errorf("a configured talkgroup changed with overwrite off: %+v", got)
+	}
+
+	generated := Talkgroup{TalkgroupRef: 100, Label: "100", Name: "Talkgroup 100"}
+
+	got, changed := RepairedTalkgroup(options, System{}, claim, generated)
+	if !changed || got.Label != "Fire Dispatch" || got.Name != "Main Fire Dispatch" {
+		t.Errorf("a placeholder talkgroup was not filled in: %+v", got)
+	}
+
+	// A configured label stands even when only the name is still a placeholder.
+	half := Talkgroup{TalkgroupRef: 100, Label: "Dispatch 1", Name: "Talkgroup 100"}
+
+	got, changed = RepairedTalkgroup(options, System{}, claim, half)
+	if !changed || got.Label != "Dispatch 1" || got.Name != "Main Fire Dispatch" {
+		t.Errorf("the configured label must stand while the placeholder name is filled: %+v", got)
 	}
 }

@@ -259,6 +259,11 @@ func applyOptionRow(options domain.Options, row optionRow) domain.Options {
 			options.AutoPopulate = v
 		}
 
+	case "autoPopulateOverwrite":
+		if v, ok := row.value.(bool); ok {
+			options.AutoPopulateOverwrite = v
+		}
+
 	case "branding":
 		if v, ok := row.value.(string); ok {
 			options.Branding = v
@@ -417,6 +422,7 @@ func optionRows(options domain.Options) []optionRow {
 		{"adminPasswordNeedChange", options.AdminPasswordNeedChange},
 		{"audioConversion", options.AudioConversion},
 		{"autoPopulate", options.AutoPopulate},
+		{"autoPopulateOverwrite", options.AutoPopulateOverwrite},
 		{"branding", options.Branding},
 		{"disableDuplicateDetection", options.DisableDuplicateDetection},
 		{"duplicateDetectionTimeFrame", options.DuplicateDetectionTimeFrame},

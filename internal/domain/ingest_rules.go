@@ -195,8 +195,10 @@ func (meta IngestMeta) NewTalkgroup(groupIDs []uint64, tagID uint64) Talkgroup {
 // ShouldRepairTalkgroupLabels reports whether an ingested call may rename the labels
 // of an existing talkgroup. The gate is the auto-populate one: the server-wide option
 // or the owning system's own flag. A call that names a talkgroup label renames the
-// label of whatever talkgroup it lands on, configured or generated, the way the legacy
-// server did, and renames nothing when neither switch is on.
+// label of whatever talkgroup it lands on, configured or generated, when the Lel Edition
+// "Auto Populate Overwrites Talkgroups" option is on, and renames nothing when neither
+// auto-populate switch is on. With the overwrite option off (the default) a call may only
+// replace the placeholders auto-populate itself wrote, never a label or name a person set.
 func ShouldRepairTalkgroupLabels(options Options, system System, meta IngestMeta, talkgroup Talkgroup) bool {
 	if meta.TalkgroupLabel == "" {
 		return false
@@ -210,6 +212,10 @@ func ShouldRepairTalkgroupLabels(options Options, system System, meta IngestMeta
 	}
 
 	if !options.AutoPopulate && !system.AutoPopulate {
+		return false
+	}
+
+	if !options.AutoPopulateOverwrite && !talkgroup.HasGeneratedLabel() && !talkgroup.HasGeneratedName() {
 		return false
 	}
 
@@ -230,13 +236,13 @@ func RepairedTalkgroup(options Options, system System, meta IngestMeta, talkgrou
 	repaired := talkgroup
 	changed := false
 
-	if meta.TalkgroupLabel != talkgroup.Label {
+	if meta.TalkgroupLabel != talkgroup.Label && (options.AutoPopulateOverwrite || talkgroup.HasGeneratedLabel()) {
 		repaired.Label = meta.TalkgroupLabel
 		changed = true
 	}
 
 	if meta.TalkgroupName != "" {
-		if meta.TalkgroupName != talkgroup.Name {
+		if meta.TalkgroupName != talkgroup.Name && (options.AutoPopulateOverwrite || talkgroup.HasGeneratedName()) {
 			repaired.Name = meta.TalkgroupName
 			changed = true
 		}

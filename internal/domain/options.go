@@ -45,8 +45,13 @@ const secretAlphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123
 
 // Options holds the server-wide business settings and their defaults.
 type Options struct {
-	AudioConversion           uint
-	AutoPopulate              bool
+	AudioConversion uint
+	AutoPopulate    bool
+
+	// AutoPopulateOverwrite lets an incoming call rename a talkgroup that already carries a
+	// label or name of its own. Off, a call only fills in the placeholders auto-populate wrote.
+	AutoPopulateOverwrite bool
+
 	Branding                  string
 	DisableDuplicateDetection bool
 
@@ -133,6 +138,12 @@ func (options Options) ApplyMap(m map[string]any) Options {
 		options.AutoPopulate = v
 	} else {
 		options.AutoPopulate = true
+	}
+
+	if v, ok := m["autoPopulateOverwrite"].(bool); ok {
+		options.AutoPopulateOverwrite = v
+	} else {
+		options.AutoPopulateOverwrite = false
 	}
 
 	if v, ok := m["branding"].(string); ok {

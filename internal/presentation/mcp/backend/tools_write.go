@@ -685,6 +685,7 @@ func proposeSettings(deps Deps, configuration domain.Configuration, in manageCon
 var writableSettings = []string{
 	"audioConversion",
 	"autoPopulate",
+	"autoPopulateOverwrite",
 	"branding",
 	"disableDuplicateDetection",
 	"duplicateDetectionTimeFrame",
@@ -718,6 +719,8 @@ func settingValue(options domain.Options, name string) any {
 		return options.AudioConversion
 	case "autoPopulate":
 		return options.AutoPopulate
+	case "autoPopulateOverwrite":
+		return options.AutoPopulateOverwrite
 	case "branding":
 		return options.Branding
 	case "disableDuplicateDetection":

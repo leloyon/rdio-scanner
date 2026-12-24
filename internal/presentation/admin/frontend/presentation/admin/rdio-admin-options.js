@@ -61,6 +61,12 @@ const CONTROLS = [
     description: 'Globally allows the automatic creation of unconfigured systems and talkgroups.',
   },
   {
+    key: 'autoPopulateOverwrite',
+    type: 'toggle',
+    title: 'Auto Populate Overwrites Talkgroups',
+    description: 'Let incoming calls rename talkgroups that already have a label or name. Off keeps the labels and names you set.',
+  },
+  {
     key: 'branding',
     type: 'text',
     title: 'Branding Label',
