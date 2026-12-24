@@ -928,6 +928,7 @@ var sectionGuideChapters = map[string]string{
 	"Access":      "ch-09-access-and-api-keys",
 	"Options":     "ch-13-options",
 	"Logs":        "ch-14-logs",
+	"Statistics":  "ch-14-logs",
 	"Tools":       "ch-15-tools",
 	"OpenAPI":     "ch-16-rest-api",
 	"MCP Server":  "ch-17-mcp-server",

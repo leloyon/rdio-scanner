@@ -1533,6 +1533,7 @@ bcrypt_cost = 12</code></pre>
       <tr><td>Access</td><td>Listener access codes: who may listen, to which systems and talkgroups, until when.</td><td><a href="#ch-09-access-and-api-keys">9</a></td></tr>
       <tr><td>Options</td><td>The server's behaviour options.</td><td><a href="#ch-13-options">13</a></td></tr>
       <tr><td>Logs</td><td>The server's own log, filtered and paged.</td><td><a href="#ch-14-logs">14</a></td></tr>
+      <tr><td>Statistics</td><td>How busy the server has been: calls per hour, busiest talkgroups, and when the traffic is.</td><td><a href="#ch-14-logs">14</a></td></tr>
       <tr><td>Tools</td><td>Export and import the configuration, import talkgroups and units from CSV, change the password.</td><td><a href="#ch-15-tools">15</a></td></tr>
       <tr><td>OpenAPI</td><td>Every endpoint the server answers, read from the contract the server publishes.</td><td><a href="#ch-16-rest-api">16</a></td></tr>
       <tr><td>MCP Server</td><td>The assistant surface: whether it answers, the administrator API key it signs with, and every command it answers to.</td><td><a href="#ch-17-mcp-server">17</a></td></tr>
@@ -2909,6 +2910,15 @@ rm -f ${basename}.*</code></pre>
   <p>
     A text search narrows within a subsystem: pair <em>Call ingest</em> with a talkgroup number,
     <em>Directory watchers</em> with a directory, or <em>Logins</em> with an address.
+  </p>
+
+  <h3>Statistics</h3>
+
+  <p>
+    The <strong>Statistics</strong> section counts the calls the server recorded. Pick a range (today,
+    yesterday, the last 24 hours, 7 days or 30 days) and, if you like, one system. It shows the total against
+    the period before it, the busiest hour of the day, calls per hour beside the usual for that hour, the ten
+    busiest talkgroups, and a weekday-by-hour map of the last seven days. Hours follow your browser's clock.
   </p>
 </section>
 
