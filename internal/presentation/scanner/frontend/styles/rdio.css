@@ -2013,8 +2013,43 @@ rdio-browser-controls .theme {
   gap: 8px;
 }
 
+rdio-browser-controls .level {
+  accent-color: #4caf50;
+}
+
+/* the theme picker reads like the rest of the page: the label above, a dark field with an underline */
+rdio-browser-controls .theme {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 2px;
+}
+
+rdio-browser-controls .theme > span {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
 rdio-browser-controls select {
+  appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23bbb'/%3E%3C/svg%3E") no-repeat right 4px center;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 0;
+  color: #eee;
+  font: inherit;
   max-width: 100%;
+  min-width: 170px;
+  padding: 4px 22px 4px 0;
+}
+
+rdio-browser-controls select:focus-visible {
+  border-bottom-color: #4caf50;
+  outline: none;
+}
+
+rdio-browser-controls select option {
+  background: #2b2b2b;
+  color: #eee;
 }
 
 rdio-app[data-theme]:not([data-theme="default"]) rdio-display {
@@ -2033,4 +2068,18 @@ rdio-app[data-theme]:not([data-theme="default"]) rdio-display .flag {
 
 rdio-app[data-theme]:not([data-theme="default"]) rdio-display.idle .flag {
   color: var(--lcd-idle);
+}
+
+/* the call history under the display follows the theme's ink, not the default LCD's black */
+rdio-app[data-theme]:not([data-theme="default"]) rdio-display .history th {
+  color: var(--lcd-ink);
+  opacity: 0.6;
+}
+
+rdio-app[data-theme]:not([data-theme="default"]) rdio-display .history tbody > tr {
+  border-top-color: var(--lcd-ink);
+}
+
+rdio-app[data-theme]:not([data-theme="default"]) rdio-display .history td {
+  color: var(--lcd-ink);
 }
