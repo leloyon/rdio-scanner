@@ -80,6 +80,8 @@ type CallHourTalkgroupCount struct {
 	SystemRef    uint
 	TalkgroupRef uint
 	Label        string
+	Name         string
+	SystemLabel  string
 	Count        uint64
 }
 

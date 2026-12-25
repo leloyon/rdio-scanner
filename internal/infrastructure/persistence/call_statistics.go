@@ -30,7 +30,7 @@ var _ ports.CallStatisticsRepository = (*Calls)(nil)
 func (calls *Calls) CountCallsByHourAndTalkgroup(ctx context.Context, from, to time.Time, systemRef uint) ([]ports.CallHourTalkgroupCount, error) {
 	bucket := hourBucketExpression(calls.dialect, `c."timestamp"`)
 
-	query := `SELECT ` + bucket + ` AS "bucket", s."systemRef", t."talkgroupRef", t."label", COUNT(*) ` + callHistoryFrom +
+	query := `SELECT ` + bucket + ` AS "bucket", s."systemRef", t."talkgroupRef", t."label", t."name", s."label", COUNT(*) ` + callHistoryFrom +
 		` WHERE d."callId" IS NULL AND c."timestamp" >= ? AND c."timestamp" < ?`
 
 	args := []any{millisOf(from), millisOf(to)}
@@ -41,7 +41,7 @@ func (calls *Calls) CountCallsByHourAndTalkgroup(ctx context.Context, from, to t
 		args = append(args, systemRef)
 	}
 
-	query += ` GROUP BY "bucket", s."systemRef", t."talkgroupRef", t."label" ORDER BY "bucket" ASC, s."systemRef" ASC, t."talkgroupRef" ASC`
+	query += ` GROUP BY "bucket", s."systemRef", t."talkgroupRef", t."label", t."name", s."label" ORDER BY "bucket" ASC, s."systemRef" ASC, t."talkgroupRef" ASC`
 
 	rows, err := calls.query(ctx, query, args...)
 	if err != nil {
@@ -58,10 +58,12 @@ func (calls *Calls) CountCallsByHourAndTalkgroup(ctx context.Context, from, to t
 			system       int64
 			talkgroupRef int64
 			label        sql.NullString
+			name         sql.NullString
+			systemLabel  sql.NullString
 			count        int64
 		)
 
-		if err := rows.Scan(&index, &system, &talkgroupRef, &label, &count); err != nil {
+		if err := rows.Scan(&index, &system, &talkgroupRef, &label, &name, &systemLabel, &count); err != nil {
 			return nil, operationError(historySection, "statisticscalls", err)
 		}
 
@@ -70,6 +72,8 @@ func (calls *Calls) CountCallsByHourAndTalkgroup(ctx context.Context, from, to t
 			SystemRef:    uint(clampNonNegative(system)),
 			TalkgroupRef: uint(clampNonNegative(talkgroupRef)),
 			Label:        label.String,
+			Name:         name.String,
+			SystemLabel:  systemLabel.String,
 			Count:        clampNonNegative(count),
 		})
 	}

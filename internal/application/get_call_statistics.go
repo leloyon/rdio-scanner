@@ -72,17 +72,10 @@ type StatisticsHour struct {
 type StatisticsTalkgroup struct {
 	SystemRef    uint
 	TalkgroupRef uint
+	SystemLabel  string
 	Label        string
+	Name         string
 	Count        uint64
-}
-
-// StatisticsCell is one weekday and hour of the map, with the talkgroup that was busiest in it.
-type StatisticsCell struct {
-	Count           uint64
-	TopSystemRef    uint
-	TopTalkgroupRef uint
-	TopLabel        string
-	TopCount        uint64
 }
 
 // CallStatistics is the whole answer.
@@ -107,8 +100,14 @@ type CallStatistics struct {
 
 	Busiest []StatisticsTalkgroup
 
-	// Heatmap is indexed by weekday (Sunday first) and then hour of the administrator's day.
-	Heatmap [7][24]StatisticsCell
+	// Heatmap holds the last seven days, one row per weekday (Sunday first) and one column per hour of
+	// the administrator's day. HeatDates names the date each row shows, HeatTop the busiest talkgroups of
+	// each cell, and TodayRow and NowHour say where the administrator's clock is in it.
+	Heatmap   [7][24]uint64
+	HeatTop   [7][24][]StatisticsTalkgroup
+	HeatDates [7]string
+	TodayRow  int
+	NowHour   int
 }
 
 // GetCallStatisticsHandler answers GetCallStatisticsQuery.
@@ -167,7 +166,7 @@ func (handler *GetCallStatisticsHandler) Handle(ctx context.Context, query GetCa
 
 	usualFrom := from.Add(-statisticsUsualDays * 24 * time.Hour)
 	previousFrom := from.Add(-length)
-	heatmapFrom := now.Truncate(time.Hour).Add(-(statisticsHeatmapDays*24 - 1) * time.Hour)
+	heatmapFrom := midnight.AddDate(0, 0, -(statisticsHeatmapDays - 1)).Truncate(time.Hour)
 
 	earliest := usualFrom
 
@@ -192,7 +191,7 @@ func (handler *GetCallStatisticsHandler) Handle(ctx context.Context, query GetCa
 
 	perHour := map[int64]uint64{}
 	perTalkgroup := map[talkgroupKey]uint64{}
-	labels := map[talkgroupKey]string{}
+	labels := map[talkgroupKey]ports.CallHourTalkgroupCount{}
 
 	var hourOfDay [24]uint64
 
@@ -209,9 +208,7 @@ func (handler *GetCallStatisticsHandler) Handle(ctx context.Context, query GetCa
 		hour := row.Hour
 		inDay := hour.In(zone)
 
-		if row.Label != "" {
-			labels[talkgroupKey{row.SystemRef, row.TalkgroupRef}] = row.Label
-		}
+		labels[talkgroupKey{row.SystemRef, row.TalkgroupRef}] = row
 
 		if !hour.Before(from) && hour.Before(to) {
 			result.Total += row.Count
@@ -229,8 +226,7 @@ func (handler *GetCallStatisticsHandler) Handle(ctx context.Context, query GetCa
 		}
 
 		if !hour.Before(heatmapFrom) && hour.Before(now) {
-			cell := &result.Heatmap[int(inDay.Weekday())][inDay.Hour()]
-			cell.Count += row.Count
+			result.Heatmap[int(inDay.Weekday())][inDay.Hour()] += row.Count
 
 			key := cellKey{int(inDay.Weekday()), inDay.Hour(), talkgroupKey{row.SystemRef, row.TalkgroupRef}}
 			cellTalkgroups[key] += row.Count
@@ -253,26 +249,61 @@ func (handler *GetCallStatisticsHandler) Handle(ctx context.Context, query GetCa
 	}
 
 	for key, count := range cellTalkgroups {
-		cell := &result.Heatmap[key.weekday][key.hour]
+		result.HeatTop[key.weekday][key.hour] = append(result.HeatTop[key.weekday][key.hour], talkgroupShare(labels, key.talkgroup, count))
+	}
 
-		better := count > cell.TopCount ||
-			(count == cell.TopCount && (key.talkgroup.system < cell.TopSystemRef ||
-				(key.talkgroup.system == cell.TopSystemRef && key.talkgroup.talkgroup < cell.TopTalkgroupRef)))
+	for weekday := range result.HeatTop {
+		for hour := range result.HeatTop[weekday] {
+			cell := result.HeatTop[weekday][hour]
 
-		if better {
-			cell.TopCount = count
-			cell.TopSystemRef = key.talkgroup.system
-			cell.TopTalkgroupRef = key.talkgroup.talkgroup
-			cell.TopLabel = labels[key.talkgroup]
+			sortShares(cell)
+
+			if len(cell) > StatisticsBusiestLimit {
+				cell = cell[:StatisticsBusiestLimit]
+			}
+
+			result.HeatTop[weekday][hour] = cell
 		}
 	}
 
-	for key, count := range perTalkgroup {
-		result.Busiest = append(result.Busiest, StatisticsTalkgroup{SystemRef: key.system, TalkgroupRef: key.talkgroup, Label: labels[key], Count: count})
+	for day := 0; day < statisticsHeatmapDays; day++ {
+		date := midnight.AddDate(0, 0, -day)
+		result.HeatDates[int(date.Weekday())] = date.Format("2006-01-02")
 	}
 
-	sort.Slice(result.Busiest, func(i, j int) bool {
-		a, b := result.Busiest[i], result.Busiest[j]
+	result.TodayRow = int(midnight.Weekday())
+	result.NowHour = local.Hour()
+
+	for key, count := range perTalkgroup {
+		result.Busiest = append(result.Busiest, talkgroupShare(labels, key, count))
+	}
+
+	sortShares(result.Busiest)
+
+	if len(result.Busiest) > StatisticsBusiestLimit {
+		result.Busiest = result.Busiest[:StatisticsBusiestLimit]
+	}
+
+	return result, nil
+}
+
+func talkgroupShare(labels map[talkgroupKey]ports.CallHourTalkgroupCount, key talkgroupKey, count uint64) StatisticsTalkgroup {
+	known := labels[key]
+
+	return StatisticsTalkgroup{
+		SystemRef:    key.system,
+		TalkgroupRef: key.talkgroup,
+		SystemLabel:  known.SystemLabel,
+		Label:        known.Label,
+		Name:         known.Name,
+		Count:        count,
+	}
+}
+
+// sortShares puts the busiest first, and breaks a tie by system and then talkgroup number.
+func sortShares(shares []StatisticsTalkgroup) {
+	sort.Slice(shares, func(i, j int) bool {
+		a, b := shares[i], shares[j]
 
 		if a.Count != b.Count {
 			return a.Count > b.Count
@@ -284,10 +315,4 @@ func (handler *GetCallStatisticsHandler) Handle(ctx context.Context, query GetCa
 
 		return a.TalkgroupRef < b.TalkgroupRef
 	})
-
-	if len(result.Busiest) > StatisticsBusiestLimit {
-		result.Busiest = result.Busiest[:StatisticsBusiestLimit]
-	}
-
-	return result, nil
 }

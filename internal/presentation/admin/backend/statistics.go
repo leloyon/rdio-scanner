@@ -37,7 +37,12 @@ type statisticsReply struct {
 
 	Hourly  []statisticsHourReply      `json:"hourly"`
 	Busiest []statisticsTalkgroupReply `json:"busiest"`
-	Heatmap [][]statisticsCellReply    `json:"heatmap"`
+
+	Heatmap   [][]uint64                     `json:"heatmap"`
+	HeatTop   [][][]statisticsTalkgroupReply `json:"heatTop"`
+	HeatDates []string                       `json:"heatDates"`
+	TodayRow  int                            `json:"todayRow"`
+	NowHour   int                            `json:"nowHour"`
 }
 
 type statisticsHourReply struct {
@@ -48,16 +53,10 @@ type statisticsHourReply struct {
 type statisticsTalkgroupReply struct {
 	SystemRef    uint   `json:"systemRef"`
 	TalkgroupRef uint   `json:"talkgroupRef"`
+	SystemLabel  string `json:"systemLabel"`
 	Label        string `json:"label"`
+	Name         string `json:"name"`
 	Count        uint64 `json:"count"`
-}
-
-type statisticsCellReply struct {
-	Count           uint64 `json:"count"`
-	TopSystemRef    uint   `json:"topSystemRef"`
-	TopTalkgroupRef uint   `json:"topTalkgroupRef"`
-	TopLabel        string `json:"topLabel"`
-	TopCount        uint64 `json:"topCount"`
 }
 
 // Statistics answers the Statistics section: the calls of one range counted by hour and
@@ -120,7 +119,11 @@ func statisticsPayload(result application.CallStatistics) statisticsReply {
 		Usual:         result.Usual[:],
 		Hourly:        make([]statisticsHourReply, 0, len(result.Hourly)),
 		Busiest:       make([]statisticsTalkgroupReply, 0, len(result.Busiest)),
-		Heatmap:       make([][]statisticsCellReply, 0, len(result.Heatmap)),
+		Heatmap:       make([][]uint64, 0, len(result.Heatmap)),
+		HeatTop:       make([][][]statisticsTalkgroupReply, 0, len(result.HeatTop)),
+		HeatDates:     result.HeatDates[:],
+		TodayRow:      result.TodayRow,
+		NowHour:       result.NowHour,
 	}
 
 	for _, hour := range result.Hourly {
@@ -132,13 +135,23 @@ func statisticsPayload(result application.CallStatistics) statisticsReply {
 	}
 
 	for _, day := range result.Heatmap {
-		row := make([]statisticsCellReply, 0, len(day))
+		reply.Heatmap = append(reply.Heatmap, day[:])
+	}
+
+	for _, day := range result.HeatTop {
+		row := make([][]statisticsTalkgroupReply, 0, len(day))
 
 		for _, cell := range day {
-			row = append(row, statisticsCellReply(cell))
+			shares := make([]statisticsTalkgroupReply, 0, len(cell))
+
+			for _, share := range cell {
+				shares = append(shares, statisticsTalkgroupReply(share))
+			}
+
+			row = append(row, shares)
 		}
 
-		reply.Heatmap = append(reply.Heatmap, row)
+		reply.HeatTop = append(reply.HeatTop, row)
 	}
 
 	return reply

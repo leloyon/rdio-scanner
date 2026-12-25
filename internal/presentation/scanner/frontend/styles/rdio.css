@@ -2044,7 +2044,6 @@ rdio-browser-controls select {
 
 rdio-browser-controls select:focus-visible {
   border-bottom-color: #4caf50;
-  outline: none;
 }
 
 rdio-browser-controls select option {

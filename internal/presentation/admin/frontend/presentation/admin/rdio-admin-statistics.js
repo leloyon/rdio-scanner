@@ -17,24 +17,43 @@
  * ****************************************************************************
  */
 
-// rdio-admin-statistics (Lel Edition): how busy the server has been. One read per choice of
-// range and system; the answer is drawn as tiles, an hourly bar chart, the busiest talkgroups
-// and a weekday-by-hour heat map. It reads only, and it keeps nothing in the store.
+// rdio-admin-statistics (Lel Edition): how busy the server has been. One read per choice of range
+// and system; the answer is drawn as tiles, an hourly chart coloured by how busy each hour was, the
+// ten busiest talkgroups, and a map of the last seven days by hour in which a cell can be picked to
+// list that hour's busiest talkgroups. It reads only, and it keeps nothing in the store.
 
 import { getAdminContext } from '../../application/admin-context.js';
 import {
+  HOURS,
   STATISTICS_RANGES,
   WEEKDAYS,
+  axisHour,
+  axisHourShort,
+  axisTicks,
+  barsByHourOfDay,
+  chartMax,
+  dayExtremes,
   describeChange,
-  heatLevel,
+  heatColor,
   heatmapMax,
-  hourName,
+  hourLabel,
+  showsUsual,
   systemChoices,
   talkgroupName,
 } from '../../domain/statistics-view.js';
 import { escapeHtml } from '../../../../common/frontend/presentation/ui/primitives.js';
 
-const percentOf = (value, whole) => Math.round(100 * (value / whole));
+const FORMAT_KEY = 'rdio-scanner-stats-time-format';
+
+const percentOf = (value, whole) => (100 * value) / whole;
+
+function storedFormat() {
+  try {
+    return localStorage.getItem(FORMAT_KEY) === '12' ? '12' : '24';
+  } catch {
+    return '24';
+  }
+}
 
 class RdioAdminStatistics extends HTMLElement {
   connectedCallback() {
@@ -43,20 +62,25 @@ class RdioAdminStatistics extends HTMLElement {
 
     this.range = '24h';
     this.systemRef = 0;
+    this.format = storedFormat();
     this.token = 0;
+    this.answer = null;
+    this.selected = null;
+
+    const ranges = STATISTICS_RANGES.map(({ id, label }) => `<option value="${id}">${escapeHtml(label)}</option>`).join('');
+    const systems = systemChoices(getAdminContext().store.getState().config)
+      .map(({ systemRef, label }) => `<option value="${systemRef}">${escapeHtml(label)}</option>`)
+      .join('');
 
     this.innerHTML = `
       <div class="rdio-admin-card statistics">
-        <div class="row top">
-          <p>How busy this server has been, from the calls it recorded.</p>
-          <div class="actions">
-            <label class="rdio-statistics-system-label">System
-              <select class="rdio-statistics-system"></select>
-            </label>
-            <button type="button" class="rdio-button-mini rdio-statistics-refresh">Read again</button>
-          </div>
+        <div class="rdio-statistics-filters">
+          <label>Time range<select class="rdio-statistics-range">${ranges}</select></label>
+          <label>System<select class="rdio-statistics-system"><option value="0">All systems</option>${systems}</select></label>
+          <label>Time format<select class="rdio-statistics-format"><option value="24">24-hour</option><option value="12">12-hour (AM/PM)</option></select></label>
+          <button type="button" class="rdio-button-mini rdio-statistics-refresh">Read again</button>
+          <span class="rdio-statistics-note">Times in your browser's time.</span>
         </div>
-        <div class="rdio-statistics-ranges" role="group" aria-label="Range"></div>
         <p class="rdio-statistics-read" role="status"></p>
         <div class="rdio-statistics-body"></div>
       </div>
@@ -65,52 +89,51 @@ class RdioAdminStatistics extends HTMLElement {
     this.body = this.querySelector('.rdio-statistics-body');
     this.readLine = this.querySelector('.rdio-statistics-read');
 
-    const ranges = this.querySelector('.rdio-statistics-ranges');
+    const range = this.querySelector('.rdio-statistics-range');
+    const system = this.querySelector('.rdio-statistics-system');
+    const format = this.querySelector('.rdio-statistics-format');
 
-    for (const { id, label } of STATISTICS_RANGES) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'rdio-button-mini rdio-statistics-range';
-      button.dataset.range = id;
-      button.textContent = label;
-      button.addEventListener('click', () => {
-        this.range = id;
-        this.showRange();
-        this.read();
-      });
+    range.value = this.range;
+    format.value = this.format;
 
-      ranges.append(button);
-    }
-
-    const select = this.querySelector('.rdio-statistics-system');
-
-    const all = document.createElement('option');
-    all.value = '0';
-    all.textContent = 'All systems';
-    select.append(all);
-
-    for (const { systemRef, label } of systemChoices(getAdminContext().store.getState().config)) {
-      const option = document.createElement('option');
-      option.value = String(systemRef);
-      option.textContent = label;
-      select.append(option);
-    }
-
-    select.addEventListener('change', () => {
-      this.systemRef = Number(select.value) || 0;
+    range.addEventListener('change', () => {
+      this.range = range.value;
       this.read();
+    });
+
+    system.addEventListener('change', () => {
+      this.systemRef = Number(system.value) || 0;
+      this.read();
+    });
+
+    format.addEventListener('change', () => {
+      this.format = format.value === '12' ? '12' : '24';
+
+      try {
+        localStorage.setItem(FORMAT_KEY, this.format);
+      } catch {
+        // the choice is only not remembered
+      }
+
+      if (this.answer) this.draw();
     });
 
     this.querySelector('.rdio-statistics-refresh').addEventListener('click', () => this.read());
 
-    this.showRange();
-    this.read();
-  }
+    this.body.addEventListener('click', (event) => {
+      const target = event.target;
+      const cell = target?.closest?.('.cell');
 
-  showRange() {
-    for (const button of this.querySelectorAll('.rdio-statistics-range')) {
-      button.setAttribute('aria-pressed', String(button.dataset.range === this.range));
-    }
+      if (cell) {
+        this.selected = { row: Number(cell.dataset.row), hour: Number(cell.dataset.hour) };
+        this.draw();
+      } else if (target?.closest?.('.rdio-statistics-reset')) {
+        this.selected = null;
+        this.draw();
+      }
+    });
+
+    this.read();
   }
 
   async read() {
@@ -125,8 +148,10 @@ class RdioAdminStatistics extends HTMLElement {
       if (token !== this.token) return;
 
       this.readLine.textContent = '';
+      this.answer = answer;
+      this.selected = null;
 
-      this.draw(answer);
+      this.draw();
     } catch {
       if (token !== this.token) return;
 
@@ -134,67 +159,117 @@ class RdioAdminStatistics extends HTMLElement {
     }
   }
 
-  draw(answer) {
-    const change = describeChange(answer.total, answer.previousTotal);
+  draw() {
+    const answer = this.answer;
+    const format = this.format;
 
-    const peak = answer.peakHour >= 0 ? `${hourName(answer.peakHour)} (${answer.peakCount} calls)` : 'none';
+    const bars = barsByHourOfDay(answer.hourly);
+    const withUsual = showsUsual(answer.range);
+    const max = chartMax(bars, answer.usual, withUsual);
+    const barTop = Math.max(1, ...bars);
+    const dividerAt = answer.range === '24h' && answer.nowHour < 23 ? percentOf(answer.nowHour + 1, 24) : null;
 
-    const hourly = answer.hourly ?? [];
-    const top = Math.max(1, ...hourly.map((hour) => hour.count), ...(answer.usual ?? []).map((value) => Math.ceil(value)));
-
-    const showUsual = answer.range !== '7d' && answer.range !== '30d';
-
-    const bars = hourly
-      .map((hour) => {
-        const local = new Date(hour.hour);
-        const usual = showUsual ? (answer.usual?.[local.getHours()] ?? 0) : 0;
-        const barHeight = percentOf(hour.count, top);
-        const tick = percentOf(usual, top);
-        const title = `${local.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}: ${hour.count} calls` +
-          (showUsual ? `, usually ${usual.toFixed(1)}` : '');
-
-        return `<li class="rdio-statistics-bar" title="${escapeHtml(title)}">` +
-          `<span class="fill" style="height:${barHeight}%"></span>` +
-          (showUsual ? `<span class="usual" style="bottom:${tick}%"></span>` : '') +
-          `<span class="label">${local.getHours()}</span></li>`;
-      })
+    const ticks = axisTicks(max)
+      .map((tick) => `<span style="bottom:${percentOf(tick, max)}%">${tick}</span>`)
       .join('');
 
-    const busiest = (answer.busiest ?? [])
-      .map(
-        (row) =>
-          `<tr><td>${escapeHtml(talkgroupName(row.label, row.talkgroupRef))}</td><td>${row.talkgroupRef}</td><td>${row.count}</td></tr>`,
-      )
+    const grid = axisTicks(max)
+      .map((tick) => `<div class="grid" style="bottom:${percentOf(tick, max)}%"></div>`)
       .join('');
 
-    const max = heatmapMax(answer.heatmap);
+    const columns = HOURS.map((hour) => {
+      const count = bars[hour];
+      const usual = withUsual ? (answer.usual?.[hour] ?? 0) : 0;
+      const title = `${hourLabel(hour, format)}: ${count} calls${withUsual ? ` (usual ${usual.toFixed(1)})` : ''}`;
+      const now = answer.range !== 'yesterday' && answer.range !== '7d' && answer.range !== '30d' && hour === answer.nowHour;
+      const suffix = format === '12' ? `<small>${hour < 12 ? 'am' : 'pm'}</small>` : '';
 
-    const heat = (answer.heatmap ?? [])
-      .map((day, weekday) => {
+      return `<div class="bar" title="${escapeHtml(title)}">` +
+        `<div class="fill" style="height:${percentOf(count, max)}%;background-color:${heatColor(count, barTop)}"></div>` +
+        (usual > 0 ? `<div class="usual" style="bottom:${percentOf(usual, max)}%"></div>` : '') +
+        `<span class="x${now ? ' now' : ''}">${axisHour(hour, format)}${suffix}</span></div>`;
+    }).join('');
+
+    const divider = dividerAt === null ? '' :
+      `<div class="divider" style="left:${dividerAt}%"></div>` +
+      `<div class="daylabels"><div class="t" style="width:${dividerAt}%">today</div><div class="y">yesterday</div></div>`;
+
+    const shares = this.selected ? (answer.heatTop?.[this.selected.row]?.[this.selected.hour] ?? []) : (answer.busiest ?? []);
+    const shareTop = Math.max(1, shares[0]?.count ?? 1);
+
+    const selection = this.selected
+      ? `<div class="selection">${escapeHtml(answer.heatDates?.[this.selected.row] ?? '')} · ${hourLabel(this.selected.hour, format)}–${hourLabel(this.selected.hour + 1, format)} ` +
+        '<button type="button" class="rdio-button-mini rdio-statistics-reset">Reset</button></div>'
+      : '';
+
+    const top = shares.length
+      ? shares
+          .map(
+            (share, index) =>
+              `<div class="top"><span class="rank">${index + 1}</span>` +
+              `<span class="name">${escapeHtml(talkgroupName(share))} <small>${escapeHtml(share.systemLabel ?? '')} · TG ${share.talkgroupRef}</small></span>` +
+              `<span class="meter"><span style="width:${percentOf(share.count, shareTop)}%;background-color:${heatColor(share.count, shareTop)}"></span></span>` +
+              `<span class="count">${share.count.toLocaleString()}</span></div>`,
+          )
+          .join('')
+      : '<div>No calls in this period.</div>';
+
+    const heat = answer.heatmap ?? [];
+    const heatTop = heatmapMax(heat);
+
+    const heatHead = `<div class="hrow head"><span></span>${HOURS.map((hour) => `<span>${hour % 3 === 0 ? axisHourShort(hour, format) : ''}</span>`).join('')}</div>`;
+
+    const heatRows = heat
+      .map((day, row) => {
+        const today = row === answer.todayRow;
+        const date = answer.heatDates?.[row] ?? '';
+
         const cells = day
-          .map((cell, hour) => {
-            const title = `${WEEKDAYS[weekday]} ${hourName(hour)}: ${cell.count} calls` +
-              (cell.topCount ? `, mostly ${talkgroupName(cell.topLabel, cell.topTalkgroupRef)}` : '');
+          .map((count, hour) => {
+            const text = `${date} ${hourLabel(hour, format)}: ${count} calls`;
+            const picked = this.selected?.row === row && this.selected?.hour === hour;
 
-            return `<td class="level-${heatLevel(cell.count, max)}" title="${escapeHtml(title)}"><span class="rdio-visually-hidden">${cell.count}</span></td>`;
+            return `<button type="button" class="cell${picked ? ' selected' : ''}" data-row="${row}" data-hour="${hour}" aria-pressed="${picked}" ` +
+              `aria-label="${escapeHtml(text)}" title="${escapeHtml(text)}" style="background-color:${heatColor(count, heatTop)}"></button>`;
           })
           .join('');
 
-        return `<tr><th scope="row">${WEEKDAYS[weekday]}</th>${cells}</tr>`;
+        return `<div class="hrow${today ? ' today' : ''}"><span class="day${today ? ' today' : ''}" title="${today ? 'Today' : escapeHtml(date)}">${WEEKDAYS[row]}</span>${cells}</div>`;
       })
       .join('');
 
+    const extremes = dayExtremes(heat, answer.heatDates, answer.todayRow);
+
+    const extremesLine = extremes
+      ? `<div class="extremes"><span>Busiest day: <b>${escapeHtml(extremes.busiest.label)}</b> · ${extremes.busiest.total.toLocaleString()} calls (peak ${hourLabel(extremes.busiest.peak, format)})</span>` +
+        `<span>Quietest day: <b>${escapeHtml(extremes.quietest.label)}</b> · ${extremes.quietest.total.toLocaleString()} calls</span></div>`
+      : '';
+
+    const change = describeChange(answer.total, answer.previousTotal);
+    const busiest = answer.busiest?.[0];
+    const note = [answer.range === '24h' ? 'last 24 hours' : '', withUsual ? 'line = usual for that hour (average of the previous 7 days)' : '']
+      .filter(Boolean)
+      .join(' · ');
+
     this.body.innerHTML = `
-      <div class="rdio-statistics-tiles">
-        <div class="tile"><span class="figure rdio-statistics-total">${answer.total}</span><span>calls</span><small>${escapeHtml(change)}</small></div>
-        <div class="tile"><span class="figure">${escapeHtml(peak)}</span><span>busiest hour of the day</span></div>
+      <div class="cards">
+        <div class="card"><div class="k">Total calls</div><div class="v rdio-statistics-total">${answer.total.toLocaleString()}</div></div>
+        <div class="card"><div class="k">Previous period</div><div class="v">${answer.previousTotal.toLocaleString()}</div>${change ? `<div class="d">${escapeHtml(change)}</div>` : ''}</div>
+        <div class="card"><div class="k">Busiest talkgroup</div><div class="v small">${busiest ? escapeHtml(talkgroupName(busiest)) : '—'}</div></div>
+        <div class="card"><div class="k">Peak hour</div><div class="v">${answer.peakHour >= 0 ? hourLabel(answer.peakHour, format) : '—'}</div></div>
       </div>
-      <h3>Calls per hour${showUsual ? ' <small>(the tick is the usual for that hour)</small>' : ''}</h3>
-      <ol class="rdio-statistics-chart">${bars}</ol>
-      <h3>Busiest talkgroups</h3>
-      <table class="rdio-statistics-busiest"><thead><tr><th>Talkgroup</th><th>ID</th><th>Calls</th></tr></thead><tbody>${busiest || '<tr><td colspan="3">No calls in this range.</td></tr>'}</tbody></table>
-      <h3>When the traffic is <small>(last 7 days, by weekday and hour)</small></h3>
-      <table class="rdio-statistics-heatmap"><tbody>${heat}</tbody></table>
+      <h3>Calls per hour${note ? ` <span class="sub">· ${escapeHtml(note)}</span>` : ''}</h3>
+      <div class="chart">
+        <div class="yaxis">${ticks}</div>
+        <div class="plot">${grid}${divider}${columns}</div>
+      </div>
+      <h3>Top 10 talkgroups</h3>
+      ${selection}
+      ${top}
+      <h3>Busiest days &amp; hours (last 7 days)</h3>
+      ${extremesLine}
+      <div class="heat">${heatHead}${heatRows}</div>
+      <p class="note">Ranked by number of calls. Pick a square to list that hour's busiest talkgroups.</p>
     `;
   }
 }

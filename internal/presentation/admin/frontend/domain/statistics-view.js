@@ -17,8 +17,8 @@
  * ****************************************************************************
  */
 
-// statistics view (Lel Edition): the words and shades the Statistics section draws from the
-// server's answer. Nothing here reads the page or the network.
+// statistics view (Lel Edition): the words, numbers and colours the Statistics section draws from
+// the server's answer. Nothing here reads the page or the network.
 
 export const STATISTICS_RANGES = [
   { id: 'today', label: 'Today' },
@@ -30,39 +30,127 @@ export const STATISTICS_RANGES = [
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
+export const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+// only these ranges are a single day of hours, so only they have a usual hour to compare with
+export function showsUsual(range) {
+  return ['today', 'yesterday', '24h'].includes(range);
+}
+
 // how this range compares with the stretch of the same length right before it
 export function describeChange(total, previous) {
-  if (!previous) return total ? 'nothing to compare with' : '';
+  if (!previous) return '';
 
   const percent = Math.round(((total - previous) / previous) * 100);
 
-  if (percent === 0) return 'same as before';
-
-  return `${percent > 0 ? '+' : ''}${percent}% vs. the period before`;
+  return `${percent >= 0 ? '+' : ''}${percent}% vs previous`;
 }
 
-export function hourName(hour) {
+function twelveHour(hour) {
+  const clock = ((hour % 24) + 24) % 24;
+
+  return { number: clock % 12 || 12, suffix: clock < 12 ? 'AM' : 'PM' };
+}
+
+// "15:00" or "3 PM"
+export function hourLabel(hour, format = '24') {
+  if (format === '12') {
+    const { number, suffix } = twelveHour(hour);
+
+    return `${number} ${suffix}`;
+  }
+
   return `${String(hour).padStart(2, '0')}:00`;
 }
 
-// heat level 0..4 for a cell: empty is its own level, the rest are quarters of the busiest cell
-export function heatLevel(count, max) {
-  if (!count || !max) return 0;
+// the hour number under a bar
+export function axisHour(hour, format = '24') {
+  return String(format === '12' ? twelveHour(hour).number : hour);
+}
 
-  return Math.min(4, 1 + Math.floor((count / max) * 4 - 1e-9));
+// the heatmap's column headings: "15" or "3pm"
+export function axisHourShort(hour, format = '24') {
+  if (format === '12') {
+    const { number, suffix } = twelveHour(hour);
+
+    return `${number}${suffix.toLowerCase()}`;
+  }
+
+  return String(hour);
+}
+
+// the server sends one entry per whole hour of the range; the chart has one bar per hour of the day,
+// so a range of several days adds each hour of the day up
+export function barsByHourOfDay(hourly) {
+  const bars = Array.from({ length: 24 }, () => 0);
+
+  for (const { hour, count } of hourly ?? []) bars[new Date(hour).getHours()] += count;
+
+  return bars;
+}
+
+export function chartMax(bars, usual, withUsual) {
+  const top = Math.max(0, ...bars, ...(withUsual ? (usual ?? []) : []));
+
+  return Math.max(10, Math.ceil(top / 10) * 10);
+}
+
+// y axis counts in tens; on a very busy system the labels thin out
+export function axisTicks(max) {
+  const step = 10 * Math.max(1, Math.ceil(max / 100));
+  const ticks = [];
+
+  for (let value = 0; value <= max; value += step) ticks.push(value);
+
+  return ticks;
+}
+
+// pale yellow for few calls, through orange and red, to dark red for the most; none is grey
+export function heatColor(count, max) {
+  if (!count) return 'rgba(128, 128, 128, 0.18)';
+
+  const stops = [[255, 236, 139], [255, 167, 38], [229, 57, 53], [139, 0, 0]];
+  const position = Math.min(1, Math.max(0, count / Math.max(1, max))) * (stops.length - 1);
+  const index = Math.min(stops.length - 2, Math.floor(position));
+  const fraction = position - index;
+  const rgb = stops[index].map((value, part) => Math.round(value + (stops[index + 1][part] - value) * fraction));
+
+  return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
 }
 
 export function heatmapMax(heatmap) {
-  let max = 0;
+  let max = 1;
 
-  for (const day of heatmap ?? []) for (const cell of day ?? []) max = Math.max(max, cell?.count ?? 0);
+  for (const day of heatmap ?? []) for (const count of day ?? []) max = Math.max(max, count ?? 0);
 
   return max;
 }
 
-// the talkgroup's name the server sent, else its number: a row never reads blank
-export function talkgroupName(label, talkgroupRef) {
-  return label || `TG ${talkgroupRef}`;
+// the talkgroup's name, else its label, else its number: a row never reads blank
+export function talkgroupName(share) {
+  return share?.name || share?.label || `TG ${share?.talkgroupRef}`;
+}
+
+// busiest and quietest of the full days in the map (today is still going)
+export function dayExtremes(heatmap, heatDates, todayRow) {
+  const days = (heatmap ?? [])
+    .map((day, row) => ({ row, total: day.reduce((sum, count) => sum + count, 0) }))
+    .filter((day) => day.row !== todayRow);
+
+  if (days.length < 2) return null;
+
+  const busiest = days.reduce((best, day) => (day.total > best.total ? day : best));
+  const quietest = days.reduce((best, day) => (day.total < best.total ? day : best));
+
+  if (!busiest.total || busiest.row === quietest.row) return null;
+
+  const peak = heatmap[busiest.row].indexOf(Math.max(...heatmap[busiest.row]));
+  const label = (row) => `${WEEKDAYS[row]} ${heatDates?.[row] ?? ''}`.trim();
+
+  return {
+    busiest: { label: label(busiest.row), total: busiest.total, peak },
+    quietest: { label: label(quietest.row), total: quietest.total },
+  };
 }
 
 export function systemChoices(config) {

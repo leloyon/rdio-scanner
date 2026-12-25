@@ -127,7 +127,12 @@ func TestStatisticsHeatmapNamesTheBusiestTalkgroupOfEachCell(t *testing.T) {
 
 	repo := &fakes.CallStatistics{Rows: []ports.CallHourTalkgroupCount{
 		statisticsRow(time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC), 1, 100, 2), // Tuesday
-		statisticsRow(time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC), 1, 300, 5),
+		func() ports.CallHourTalkgroupCount {
+			row := statisticsRow(time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC), 1, 300, 5)
+			row.Name, row.SystemLabel = "Police", "Marcs"
+
+			return row
+		}(),
 	}}
 
 	got, err := application.NewGetCallStatisticsHandler(repo, fakes.NewClock(now)).
@@ -136,10 +141,18 @@ func TestStatisticsHeatmapNamesTheBusiestTalkgroupOfEachCell(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cell := got.Heatmap[int(time.Tuesday)][10]
+	if got.Heatmap[int(time.Tuesday)][10] != 7 {
+		t.Errorf("cell count = %d, want 7", got.Heatmap[int(time.Tuesday)][10])
+	}
 
-	if cell.Count != 7 || cell.TopTalkgroupRef != 300 || cell.TopCount != 5 {
-		t.Errorf("cell = %+v, want 7 calls topped by talkgroup 300 with 5", cell)
+	top := got.HeatTop[int(time.Tuesday)][10]
+
+	if len(top) != 2 || top[0].TalkgroupRef != 300 || top[0].Count != 5 || top[0].Name != "Police" || top[0].SystemLabel != "Marcs" {
+		t.Errorf("cell top = %+v, want talkgroup 300 (Police, Marcs) first with 5, then 100", top)
+	}
+
+	if got.HeatDates[int(time.Tuesday)] != "2026-12-08" || got.TodayRow != int(time.Thursday) || got.NowHour != 15 {
+		t.Errorf("heat dates %v today row %d now hour %d", got.HeatDates, got.TodayRow, got.NowHour)
 	}
 }
 
