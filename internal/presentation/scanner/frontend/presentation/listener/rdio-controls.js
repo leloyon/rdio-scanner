@@ -48,6 +48,13 @@ class RdioControls extends HTMLElement {
         <div class="spacer"></div>
         <button class="rdio-button" data-action="select">SELECT<br>TG</button>
       </div>
+      <div class="row stats-row" hidden>
+        <button class="rdio-button" data-action="stats">STATS</button>
+        <div class="spacer"></div>
+        <div class="spacer-button"></div>
+        <div class="spacer"></div>
+        <div class="spacer-button"></div>
+      </div>
     `;
 
     this.addEventListener('click', (ev) => {
@@ -56,7 +63,7 @@ class RdioControls extends HTMLElement {
       if (button) this.handle(button.dataset.action, button);
     });
 
-    this.unsubscribe = store.subscribe(['auth', 'holdSys', 'holdTg', 'livefeedMode', 'pause'], () => this.render());
+    this.unsubscribe = store.subscribe(['auth', 'config', 'holdSys', 'holdTg', 'livefeedMode', 'pause'], () => this.render());
     this.render();
   }
 
@@ -129,6 +136,14 @@ class RdioControls extends HTMLElement {
         useCases.beep('activate');
         this.dispatchEvent(new CustomEvent('open-search'));
         break;
+      case 'stats':
+        armed = false;
+
+        if (!state.config) break;
+
+        useCases.beep('activate');
+        this.dispatchEvent(new CustomEvent('open-stats'));
+        break;
       case 'pause':
         useCases.beep(state.pause ? 'deactivate' : 'activate');
         useCases.pause();
@@ -147,7 +162,10 @@ class RdioControls extends HTMLElement {
   }
 
   render() {
-    const { auth, holdSys, holdTg, livefeedMode, pause } = getAppContext().store.getState();
+    const { auth, config, holdSys, holdTg, livefeedMode, pause } = getAppContext().store.getState();
+
+    // the STATS row is there only when the operator made statistics public
+    this.querySelector('.stats-row').hidden = !config?.publicStatistics;
 
     const locked = auth.status === 'pin-required' || auth.status === 'expired' || auth.status === 'too-many';
 

@@ -54,6 +54,7 @@ func (payload ConfigPayload) MarshalJSON() ([]byte, error) {
 		"groups":             groupsMap(systems, payload.Snapshot.Groups),
 		"groupsData":         groupEntries(groups),
 		"keypadBeeps":        keypadBeeps(options.KeypadBeeps),
+		"publicStatistics":   options.PublicStatistics,
 		"showListenersCount": options.ShowListenersCount,
 		"systems":            systemEntries(systems),
 		"tags":               tagsMap(systems, payload.Snapshot.Tags),

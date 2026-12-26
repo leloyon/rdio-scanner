@@ -18,6 +18,7 @@ package backend
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"math"
 	"net/http"
@@ -69,6 +70,9 @@ type Deps struct {
 	// Search reads one page of the call history.
 	Search *application.SearchCallsQueryHandler
 
+	// Statistics reads the statistics the operator may offer to every listener.
+	Statistics *application.GetCallStatisticsHandler
+
 	// Settings answers what the server requires of listeners right now, which is the same answer the
 	// hub is given: one configuration, asked at the moment of the question.
 	Settings ServerSettings
@@ -96,6 +100,7 @@ type Handler struct {
 	message  *application.GetCurrentMessageHandler
 	search   *application.SearchCallsQueryHandler
 	settings ServerSettings
+	stats    *application.GetCallStatisticsHandler
 	version  string
 	trusted  *httpaddr.Trusted
 }
@@ -116,6 +121,7 @@ func NewHandler(deps Deps) *Handler {
 		message:  deps.Message,
 		search:   deps.Search,
 		settings: deps.Settings,
+		stats:    deps.Statistics,
 		version:  deps.Version,
 		trusted:  deps.Trusted,
 	}
@@ -197,6 +203,9 @@ func (handler *Handler) dispatch(ctx context.Context, clientID string, frame Mes
 
 	case CommandMessage:
 		return handler.pullMessage(ctx, clientID, frame)
+
+	case CommandStatistics:
+		return handler.sendStatistics(ctx, clientID, frame)
 	}
 
 	// A command the server has no use for is answered with nothing, and is not a
@@ -356,4 +365,59 @@ func (handler *Handler) setLivefeed(ctx context.Context, clientID string, frame 
 	})
 
 	return err
+}
+
+// sendStatistics answers a listener's statistics read. The page is the operator's to offer: it is
+// answered only while Public Statistics is on and no access code is required, since the counts
+// reach past what any one access code names. Anything else is answered with an empty frame, which
+// is how the listener learns statistics are not on offer.
+func (handler *Handler) sendStatistics(ctx context.Context, clientID string, frame Message) error {
+	refuse := func() error {
+		handler.hub.Send(clientID, Message{Command: CommandStatistics, Flag: frame.Flag})
+
+		return nil
+	}
+
+	asked, ok := frame.Payload.(map[string]any)
+	if !ok || handler.stats == nil || handler.settings.Settings().Restricted {
+		return refuse()
+	}
+
+	configuration, err := handler.config.Handle(ctx, application.GetConfigQuery{})
+	if err != nil {
+		return err
+	}
+
+	if !configuration.Options.PublicStatistics {
+		return refuse()
+	}
+
+	query := application.GetCallStatisticsQuery{}
+
+	query.Range, _ = asked["range"].(string)
+
+	if system, ok := asked["system"].(float64); ok && system > 0 {
+		query.SystemRef = uint(system)
+	}
+
+	if offset, ok := asked["offset"].(float64); ok {
+		query.UTCOffsetMinutes = int(offset)
+	}
+
+	result, err := handler.stats.Handle(ctx, query)
+	if errors.Is(err, application.ErrUnknownStatisticsRange) {
+		return refuse()
+	}
+
+	if err != nil {
+		return err
+	}
+
+	handler.hub.Send(clientID, Message{
+		Command: CommandStatistics,
+		Payload: dto.NewStatisticsPayload(result),
+		Flag:    frame.Flag,
+	})
+
+	return nil
 }

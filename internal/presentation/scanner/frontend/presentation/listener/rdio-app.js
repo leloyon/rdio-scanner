@@ -23,6 +23,7 @@
 
 import { getAppContext } from '../../application/context.js';
 import { openDialog } from '../../../../common/frontend/presentation/ui/primitives.js';
+import '../../../../common/frontend/presentation/rdio-statistics-view.js';
 import { showHelp } from './rdio-help.js';
 import { schedulePromo } from './rdio-promo.js';
 
@@ -85,6 +86,7 @@ class RdioApp extends HTMLElement {
     const controls = this.querySelector('rdio-controls');
 
     controls.addEventListener('open-search', () => this.openPanel('search'));
+    controls.addEventListener('open-stats', () => this.openStatistics());
     controls.addEventListener('open-select', () => this.openPanel('select'));
     controls.addEventListener('auth-focus', () => display.focusAuth());
     controls.addEventListener('dimmer', () => display.refreshDimmer());
@@ -155,6 +157,25 @@ class RdioApp extends HTMLElement {
       ?? panel.querySelector('.panel-close');
 
     landing?.focus();
+  }
+
+  // the statistics, in a dialog over the page: the shared view, reading through the listener's own socket
+  openStatistics() {
+    const { store, useCases } = getAppContext();
+
+    const view = document.createElement('rdio-statistics-view');
+    view.systems = (store.getState().config?.systems ?? [])
+      .filter((system) => system?.id !== undefined && system?.id !== null)
+      .map((system) => ({ systemRef: system.id, label: system.label || `System ${system.id}` }));
+    view.loader = (range, systemRef) => useCases.loadStatistics(range, systemRef);
+
+    const dialog = openDialog({
+      title: 'Statistics',
+      content: view,
+      actions: [{ label: 'Close', primary: true }],
+    });
+
+    dialog.classList.add('statistics');
   }
 
   closePanel(panel) {

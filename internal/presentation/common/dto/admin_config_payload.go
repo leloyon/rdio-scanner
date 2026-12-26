@@ -384,6 +384,7 @@ type optionsBody struct {
 	MaxClients                  uint   `json:"maxClients"`
 	NormalizeTalkgroups         string `json:"normalizeTalkgroups"`
 	PruneDays                   uint   `json:"pruneDays"`
+	PublicStatistics            bool   `json:"publicStatistics"`
 	ShowListenersCount          bool   `json:"showListenersCount"`
 	SortTalkgroups              bool   `json:"sortTalkgroups"`
 }
@@ -405,6 +406,7 @@ func (payload OptionsPayload) MarshalJSON() ([]byte, error) {
 		MaxClients:                  options.MaxClients,
 		NormalizeTalkgroups:         options.NormalizeTalkgroups,
 		PruneDays:                   options.PruneDays,
+		PublicStatistics:            options.PublicStatistics,
 		ShowListenersCount:          options.ShowListenersCount,
 		SortTalkgroups:              options.SortTalkgroups,
 	})

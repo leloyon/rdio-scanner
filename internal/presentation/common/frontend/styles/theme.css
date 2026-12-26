@@ -572,3 +572,322 @@ a[href]:focus-visible {
     outline-offset: 2px;
   }
 }
+
+/* --- statistics (Lel Edition) -------------------------------------------------------- */
+
+rdio-statistics-view .rdio-statistics-filters {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-bottom: 8px;
+}
+
+rdio-statistics-view .rdio-statistics-filters label {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  gap: 2px;
+  opacity: 0.9;
+}
+
+rdio-statistics-view select {
+  appearance: none;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23bbb'/%3E%3C/svg%3E") no-repeat right 4px center;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  min-width: 170px;
+  padding: 4px 22px 4px 0;
+}
+
+rdio-statistics-view select option {
+  background: #2b2b2b;
+  color: #eee;
+}
+
+rdio-statistics-view .rdio-statistics-note {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+rdio-statistics-view .cards {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin: 6px 0 4px;
+}
+
+rdio-statistics-view .card {
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  border-radius: 6px;
+  padding: 3px 10px;
+}
+
+rdio-statistics-view .card .k {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+rdio-statistics-view .card .v {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+rdio-statistics-view .card .v.small {
+  font-size: 15px;
+}
+
+rdio-statistics-view .card .d {
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+rdio-statistics-view h3 {
+  font-size: 15px;
+  margin: 10px 0 4px;
+}
+
+rdio-statistics-view .sub {
+  font-size: 12px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+rdio-statistics-view .chart {
+  display: flex;
+  height: clamp(110px, 18vh, 180px);
+  margin-bottom: 30px;
+}
+
+rdio-statistics-view .yaxis {
+  font-size: 10px;
+  position: relative;
+  width: 40px;
+}
+
+rdio-statistics-view .yaxis span {
+  position: absolute;
+  right: 4px;
+  transform: translateY(50%);
+}
+
+rdio-statistics-view .plot {
+  align-items: flex-end;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.5);
+  border-left: 1px solid rgba(128, 128, 128, 0.5);
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  position: relative;
+}
+
+rdio-statistics-view .grid {
+  border-top: 1px dashed rgba(128, 128, 128, 0.2);
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+rdio-statistics-view .bar {
+  align-items: flex-end;
+  display: flex;
+  flex: 1;
+  height: 100%;
+  position: relative;
+}
+
+rdio-statistics-view .fill {
+  border-radius: 2px 2px 0 0;
+  width: 100%;
+}
+
+rdio-statistics-view .usual {
+  border-top: 2px solid #fff;
+  left: 6%;
+  opacity: 0.65;
+  pointer-events: none;
+  position: absolute;
+  right: 6%;
+}
+
+rdio-statistics-view .x {
+  border-radius: 3px;
+  font-size: 9px;
+  margin-top: 4px;
+  position: absolute;
+  text-align: center;
+  top: 100%;
+  width: 100%;
+}
+
+rdio-statistics-view .x small {
+  display: block;
+  font-size: 8px;
+  line-height: 9px;
+  opacity: 0.8;
+}
+
+rdio-statistics-view .x.now,
+rdio-statistics-view .day.today {
+  background: #1e88e5;
+  color: #fff;
+  font-weight: 700;
+}
+
+rdio-statistics-view .divider {
+  border-left: 2px dashed #1e88e5;
+  bottom: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  z-index: 2;
+}
+
+rdio-statistics-view .daylabels {
+  color: #1e88e5;
+  display: flex;
+  font-size: 10px;
+  font-weight: 600;
+  left: 0;
+  line-height: 12px;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  top: 1px;
+  z-index: 2;
+}
+
+rdio-statistics-view .daylabels .t {
+  box-sizing: border-box;
+  flex: none;
+  padding-right: 6px;
+  text-align: right;
+}
+
+rdio-statistics-view .daylabels .y {
+  flex: 1;
+  padding-left: 8px;
+}
+
+rdio-statistics-view .selection {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+rdio-statistics-view .top {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+rdio-statistics-view .rank {
+  opacity: 0.7;
+  text-align: right;
+  width: 20px;
+}
+
+rdio-statistics-view .top .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  width: 45%;
+}
+
+rdio-statistics-view .top .name small {
+  opacity: 0.6;
+}
+
+rdio-statistics-view .meter {
+  background: rgba(128, 128, 128, 0.2);
+  border-radius: 4px;
+  flex: 1;
+  height: 8px;
+  overflow: hidden;
+}
+
+rdio-statistics-view .meter span {
+  display: block;
+  height: 100%;
+}
+
+rdio-statistics-view .top .count {
+  text-align: right;
+  width: 60px;
+}
+
+rdio-statistics-view .extremes {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 2px 20px;
+  margin-bottom: 6px;
+}
+
+rdio-statistics-view .heat {
+  overflow-x: auto;
+  padding: 3px 6px 3px 3px;
+}
+
+rdio-statistics-view .hrow {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: 36px repeat(24, minmax(12px, 1fr));
+  margin-bottom: 2px;
+}
+
+rdio-statistics-view .hrow.head span {
+  font-size: 9px;
+  overflow: visible;
+  text-align: center;
+  white-space: nowrap;
+}
+
+rdio-statistics-view .hrow.today {
+  background: rgba(30, 136, 229, 0.12);
+  border-radius: 3px;
+}
+
+rdio-statistics-view .day {
+  border-radius: 3px;
+  font-size: 11px;
+  text-align: center;
+}
+
+rdio-statistics-view .cell {
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  height: clamp(12px, 2.2vh, 18px);
+  min-width: 0;
+  padding: 0;
+}
+
+rdio-statistics-view .cell:hover {
+  filter: brightness(1.2);
+}
+
+rdio-statistics-view .cell.selected {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+rdio-statistics-view .note {
+  font-size: 11px;
+  margin: 4px 0 0;
+  opacity: 0.6;
+}
+
+/* the statistics dialog on the listener page is wider than a message box */
+rdio-dialog.statistics .rdio-dialog-box {
+  max-width: 96vw;
+  width: 920px;
+}

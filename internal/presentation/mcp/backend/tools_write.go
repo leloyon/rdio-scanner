@@ -695,6 +695,7 @@ var writableSettings = []string{
 	"maxClients",
 	"normalizeTalkgroups",
 	"pruneDays",
+	"publicStatistics",
 	"showListenersCount",
 	"sortTalkgroups",
 }
@@ -741,6 +742,8 @@ func settingValue(options domain.Options, name string) any {
 		return options.NormalizeTalkgroups
 	case "pruneDays":
 		return options.PruneDays
+	case "publicStatistics":
+		return options.PublicStatistics
 	case "showListenersCount":
 		return options.ShowListenersCount
 	case "sortTalkgroups":

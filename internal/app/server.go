@@ -631,19 +631,20 @@ func (s *Server) wire(migrationLines []domain.LogEntry) error {
 	})
 
 	listener := scannerbackend.NewHandler(scannerbackend.Deps{
-		Access:   application.NewAuthenticateAccessHandler(accesses, systems, groups, tags, options, s.logs, hub, s.clock),
-		Call:     application.NewGetCallQueryHandler(calls),
-		Clock:    s.clock,
-		Config:   application.NewGetConfigHandler(s.repos),
-		Gate:     application.NewAccessGate(accesses, hub),
-		Hub:      hub,
-		Livefeed: application.NewSetLivefeedHandler(hub),
-		Logs:     s.logs,
-		Message:  application.NewGetCurrentMessageHandler(messages),
-		Search:   application.NewSearchCallsQueryHandler(calls, systems, groups, tags),
-		Settings: s.settings,
-		Version:  s.config.Version,
-		Trusted:  s.trusted,
+		Access:     application.NewAuthenticateAccessHandler(accesses, systems, groups, tags, options, s.logs, hub, s.clock),
+		Call:       application.NewGetCallQueryHandler(calls),
+		Clock:      s.clock,
+		Config:     application.NewGetConfigHandler(s.repos),
+		Gate:       application.NewAccessGate(accesses, hub),
+		Hub:        hub,
+		Livefeed:   application.NewSetLivefeedHandler(hub),
+		Logs:       s.logs,
+		Message:    application.NewGetCurrentMessageHandler(messages),
+		Search:     application.NewSearchCallsQueryHandler(calls, systems, groups, tags),
+		Settings:   s.settings,
+		Statistics: application.NewGetCallStatisticsHandler(calls, s.clock),
+		Version:    s.config.Version,
+		Trusted:    s.trusted,
 	})
 
 	mux := http.NewServeMux()

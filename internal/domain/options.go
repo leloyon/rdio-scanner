@@ -75,6 +75,10 @@ type Options struct {
 	// whatever the global audio conversion is (see EffectiveAudioMode).
 	NormalizeTalkgroups string
 
+	// PublicStatistics offers the statistics page to every listener, on a STATS button of the listener
+	// page, instead of the administrator alone.
+	PublicStatistics bool
+
 	ShowListenersCount bool
 	SortTalkgroups     bool
 
@@ -215,6 +219,12 @@ func (options Options) ApplyMap(m map[string]any) Options {
 		options.PruneDays = uint(v)
 	} else {
 		options.PruneDays = 7
+	}
+
+	if v, ok := m["publicStatistics"].(bool); ok {
+		options.PublicStatistics = v
+	} else {
+		options.PublicStatistics = false
 	}
 
 	if v, ok := m["showListenersCount"].(bool); ok {

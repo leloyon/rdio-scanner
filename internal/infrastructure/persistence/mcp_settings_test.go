@@ -73,8 +73,8 @@ func TestStoreMcpSettingsPutsTheFlagAndTheKeyOnRecord(t *testing.T) {
 		t.Errorf("the stored key = %s, want the stored key as the JSON string the reader unmarshals", stored)
 	}
 
-	if count := countRows(t, db, "options"); count != 19 {
-		t.Errorf("the options table has %d rows, want the 17 the configuration wrote plus the 2 the MCP settings "+
+	if count := countRows(t, db, "options"); count != 20 {
+		t.Errorf("the options table has %d rows, want the 18 the configuration wrote plus the 2 the MCP settings "+
 			"wrote and nothing else", count)
 	}
 

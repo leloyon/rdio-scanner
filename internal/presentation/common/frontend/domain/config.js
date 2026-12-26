@@ -31,6 +31,7 @@ export function normalizeListenerConfig(raw) {
     groups: typeof config.groups !== null && typeof config.groups === 'object' ? config.groups : {},
     groupsData: Array.isArray(config.groupsData) ? config.groupsData : [],
     keypadBeeps: typeof config.keypadBeeps !== 'undefined' && config.keypadBeeps !== null && typeof config.keypadBeeps === 'object' ? config.keypadBeeps : {},
+    publicStatistics: typeof config.publicStatistics === 'boolean' ? config.publicStatistics : false,
     showListenersCount: typeof config.showListenersCount === 'boolean' ? config.showListenersCount : false,
     systems: Array.isArray(config.systems) ? config.systems.slice() : [],
     tags: typeof config.tags !== null && typeof config.tags === 'object' ? config.tags : {},

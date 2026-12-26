@@ -32,7 +32,7 @@ import {
   heatColor,
   hourLabel,
   talkgroupName,
-} from '../domain/statistics-view.js';
+} from '../../../common/frontend/domain/statistics-view.js';
 
 import '../../../common/frontend/presentation/ui/primitives.js';
 import '../presentation/admin/rdio-admin-statistics.js';
@@ -125,6 +125,7 @@ test('the section reads the range it opens on and draws the answer', async () =>
 
   const el = new (customElements.get('rdio-admin-statistics'))();
   el.connectedCallback();
+  el.children[0].connectedCallback?.();
 
   await new Promise((resolve) => setTimeout(resolve, 0));
 

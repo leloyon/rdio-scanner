@@ -322,6 +322,11 @@ func applyOptionRow(options domain.Options, row optionRow) domain.Options {
 			options = options.AcceptSecret(v)
 		}
 
+	case "publicStatistics":
+		if v, ok := row.value.(bool); ok {
+			options.PublicStatistics = v
+		}
+
 	case "showListenersCount":
 		if v, ok := row.value.(bool); ok {
 			options.ShowListenersCount = v
@@ -442,6 +447,7 @@ func optionRows(options domain.Options) []optionRow {
 		{"maxClients", options.MaxClients},
 		{"normalizeTalkgroups", options.NormalizeTalkgroups},
 		{"pruneDays", options.PruneDays},
+		{"publicStatistics", options.PublicStatistics},
 		{"secret", options.Secret},
 		{"showListenersCount", options.ShowListenersCount},
 		{"sortTalkgroups", options.SortTalkgroups},

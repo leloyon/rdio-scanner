@@ -292,6 +292,7 @@ type optionsView struct {
 	MaxClients                  uint   `json:"maxClients"`
 	NormalizeTalkgroups         string `json:"normalizeTalkgroups"`
 	PruneDays                   uint   `json:"pruneDays"`
+	PublicStatistics            bool   `json:"publicStatistics"`
 	ShowListenersCount          bool   `json:"showListenersCount"`
 	SortTalkgroups              bool   `json:"sortTalkgroups"`
 	PasswordNeedsChange         bool   `json:"passwordNeedsChange"`
@@ -319,6 +320,7 @@ func optionsViewOf(deps Deps, options domain.Options) optionsView {
 		MaxClients:                  options.MaxClients,
 		NormalizeTalkgroups:         options.NormalizeTalkgroups,
 		PruneDays:                   options.PruneDays,
+		PublicStatistics:            options.PublicStatistics,
 		ShowListenersCount:          options.ShowListenersCount,
 		SortTalkgroups:              options.SortTalkgroups,
 		PasswordNeedsChange:         options.AdminPasswordNeedChange,

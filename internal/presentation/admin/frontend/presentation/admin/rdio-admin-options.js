@@ -136,6 +136,12 @@ const CONTROLS = [
     min: 0,
   },
   {
+    key: 'publicStatistics',
+    type: 'toggle',
+    title: 'Public Statistics',
+    description: 'Offer the statistics page to every listener with a STATS button on the main screen. It is not offered while access codes are required.',
+  },
+  {
     key: 'showListenersCount',
     type: 'toggle',
     title: 'Show Listeners Count',

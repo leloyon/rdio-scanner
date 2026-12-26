@@ -78,6 +78,9 @@ export function createListenerUseCases({
   let auth = initialAuthState();
   let listeners = 0;
 
+  // the statistics read in flight, answered by the next STS frame
+  let statisticsPending = null;
+
   // the counter that rides every message change, so a message the listener has not
   // acknowledged re-notifies even when it arrives again unchanged.
   let messageSeq = 0;
@@ -531,6 +534,27 @@ export function createListenerUseCases({
     socket.send('LCL', options);
   }
 
+  // the statistics read: asks the server for one range and system, in this browser's own clock, and
+  // answers with the server's reply. A newer ask replaces one still waiting, which is told it was
+  // replaced, and an ask the server never answers gives up after fifteen seconds.
+  function loadStatistics(range, systemRef = 0) {
+    return new Promise((resolve, reject) => {
+      if (statisticsPending) {
+        clearTimeoutImpl(statisticsPending.timer);
+        statisticsPending.reject(new Error('Replaced by a newer read.'));
+      }
+
+      const timer = setTimeoutImpl(() => {
+        statisticsPending = null;
+        reject(new Error('The server did not answer the statistics read.'));
+      }, 15000);
+
+      statisticsPending = { resolve, reject, timer };
+
+      socket.send('STS', { range, system: systemRef, offset: -new Date().getTimezoneOffset() });
+    });
+  }
+
   function authenticate(pin) {
     // remember what this client offered, so that only an answer the server
     // accepts can be put back where the code came from
@@ -701,6 +725,23 @@ export function createListenerUseCases({
         break;
       }
 
+      case 'STS': {
+        // the answer to loadStatistics: a payload with a total is the statistics, anything else
+        // is the server saying statistics are not on offer
+        const pending = statisticsPending;
+
+        statisticsPending = null;
+
+        if (pending) {
+          clearTimeoutImpl(pending.timer);
+
+          if (event.payload && typeof event.payload.total === 'number') pending.resolve(event.payload);
+          else pending.reject(new Error('Statistics are not available.'));
+        }
+
+        break;
+      }
+
       case 'LSC':
         listeners = event.payload;
         emit({ listeners });
@@ -804,6 +845,7 @@ export function createListenerUseCases({
     pause,
     play,
     replay,
+    loadStatistics,
     searchCalls,
     skip,
     stop,

@@ -56,6 +56,9 @@ const (
 	// CommandPushId is for the mobile applications and is never sent to a web client.
 	CommandPushID = "PID"
 
+	// CommandStatistics asks for the statistics page the operator made public, and carries it back.
+	CommandStatistics = "STS"
+
 	// CommandServer is for the native applications and is never sent to a web client.
 	CommandServer = "SRV"
 

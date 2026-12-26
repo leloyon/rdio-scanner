@@ -2395,6 +2395,9 @@
           "pruneDays": {
             "type": "integer"
           },
+          "publicStatistics": {
+            "type": "boolean"
+          },
           "showListenersCount": {
             "type": "boolean"
           },
