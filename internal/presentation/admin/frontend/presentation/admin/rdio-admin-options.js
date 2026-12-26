@@ -153,6 +153,12 @@ const CONTROLS = [
     title: 'Sort Talkgroups',
     description: 'Automatically sort talkgroups by their id.',
   },
+  {
+    key: 'time12hFormat',
+    type: 'toggle',
+    title: '12-Hour Time',
+    description: 'Show the clock and call times on the main screen as 12-hour AM/PM time. Off follows each browser\'s own setting.',
+  },
 ];
 
 export function optionsFieldErrors(options) {

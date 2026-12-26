@@ -284,10 +284,9 @@ func applyOptionRow(options domain.Options, row optionRow) domain.Options {
 			options.DuplicateDetectionTimeFrame = uint(v)
 		}
 
-	// Retired options: `dimmerDelay`, `playbackGoesLive` and `time12hFormat` rows in a
-	// migrated legacy database are read and dropped — the scanner webapp owns the
-	// dimmer delay and the browser locale the time format, and playback always goes
-	// live. `duplicateDetectionTimeFrame` is kept by the Lel Edition.
+	// Retired options: `dimmerDelay` and `playbackGoesLive` rows in a migrated legacy
+	// database are read and dropped — the scanner webapp owns the dimmer delay, and
+	// playback always goes live. The Lel Edition keeps `time12hFormat`. `duplicateDetectionTimeFrame` is kept by the Lel Edition.
 
 	case "email":
 		if v, ok := row.value.(string); ok {
@@ -330,6 +329,11 @@ func applyOptionRow(options domain.Options, row optionRow) domain.Options {
 	case "showListenersCount":
 		if v, ok := row.value.(bool); ok {
 			options.ShowListenersCount = v
+		}
+
+	case "time12hFormat":
+		if v, ok := row.value.(bool); ok {
+			options.Time12hFormat = v
 		}
 
 	case "sortTalkgroups":
@@ -451,5 +455,6 @@ func optionRows(options domain.Options) []optionRow {
 		{"secret", options.Secret},
 		{"showListenersCount", options.ShowListenersCount},
 		{"sortTalkgroups", options.SortTalkgroups},
+		{"time12hFormat", options.Time12hFormat},
 	}
 }

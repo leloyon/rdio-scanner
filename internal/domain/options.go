@@ -82,6 +82,10 @@ type Options struct {
 	ShowListenersCount bool
 	SortTalkgroups     bool
 
+	// Time12hFormat shows the listener page's clock and call times as 12-hour AM/PM time; off follows
+	// the browser's own locale.
+	Time12hFormat bool
+
 	// AdminPasswordHash is the bcrypt hash produced outside the domain; the domain
 	// only stores and reports it.
 	AdminPasswordHash       string
@@ -231,6 +235,12 @@ func (options Options) ApplyMap(m map[string]any) Options {
 		options.ShowListenersCount = v
 	} else {
 		options.ShowListenersCount = false
+	}
+
+	if v, ok := m["time12hFormat"].(bool); ok {
+		options.Time12hFormat = v
+	} else {
+		options.Time12hFormat = false
 	}
 
 	if v, ok := m["sortTalkgroups"].(bool); ok {

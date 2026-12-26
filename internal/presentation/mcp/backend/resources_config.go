@@ -295,6 +295,7 @@ type optionsView struct {
 	PublicStatistics            bool   `json:"publicStatistics"`
 	ShowListenersCount          bool   `json:"showListenersCount"`
 	SortTalkgroups              bool   `json:"sortTalkgroups"`
+	Time12hFormat               bool   `json:"time12hFormat"`
 	PasswordNeedsChange         bool   `json:"passwordNeedsChange"`
 	Version                     string `json:"version"`
 
@@ -323,6 +324,7 @@ func optionsViewOf(deps Deps, options domain.Options) optionsView {
 		PublicStatistics:            options.PublicStatistics,
 		ShowListenersCount:          options.ShowListenersCount,
 		SortTalkgroups:              options.SortTalkgroups,
+		Time12hFormat:               options.Time12hFormat,
 		PasswordNeedsChange:         options.AdminPasswordNeedChange,
 		Version:                     deps.Version,
 		Masked:                      []string{"adminPasswordHash", "secret"},

@@ -222,7 +222,7 @@ func TestStoreSecretPutsTheSigningSecretOnRecord(t *testing.T) {
 		t.Errorf("the stored secret = %s, want the generated secret as the JSON the reader unmarshals", stored)
 	}
 
-	if count := countRows(t, db, "options"); count != 18 {
+	if count := countRows(t, db, "options"); count != 19 {
 		t.Errorf("the options table has %d rows, want the secret row updated in place and nothing else written", count)
 	}
 
@@ -316,14 +316,15 @@ func TestWriteOptionsStoresEveryOptionAsTheJSONTheLegacyServerStores(t *testing.
 		{"secret", `""`},
 		{"showListenersCount", "false"},
 		{"sortTalkgroups", "false"},
+		{"time12hFormat", "false"},
 	} {
 		if stored := readOptionValue(t, db, tc.key); stored != tc.want {
 			t.Errorf("%s is stored as %s, want %s", tc.key, stored, tc.want)
 		}
 	}
 
-	if count := countRows(t, db, "options"); count != 18 {
-		t.Errorf("the options table has %d rows, want the 18 keys this server writes", count)
+	if count := countRows(t, db, "options"); count != 19 {
+		t.Errorf("the options table has %d rows, want the 19 keys this server writes", count)
 	}
 }
 
