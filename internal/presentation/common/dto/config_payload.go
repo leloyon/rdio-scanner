@@ -59,7 +59,6 @@ func (payload ConfigPayload) MarshalJSON() ([]byte, error) {
 		"systems":            systemEntries(systems),
 		"tags":               tagsMap(systems, payload.Snapshot.Tags),
 		"tagsData":           tagList(systems, payload.Snapshot.Tags),
-		"time12hFormat":      options.Time12hFormat,
 	}
 
 	return json.Marshal(body)

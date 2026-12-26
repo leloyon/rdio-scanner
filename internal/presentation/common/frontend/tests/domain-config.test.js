@@ -65,7 +65,7 @@ describe('domain/config — listener config normalization', () => {
         // The retired options never reach the listener state.
         assert.equal(config.dimmerDelay, undefined);
         assert.equal(config.playbackGoesLive, undefined);
-        assert.equal(config.time12hFormat, true);
+        assert.equal(config.time12hFormat, undefined);
     });
 });
 

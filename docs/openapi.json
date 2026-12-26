@@ -2403,9 +2403,6 @@
           },
           "sortTalkgroups": {
             "type": "boolean"
-          },
-          "time12hFormat": {
-            "type": "boolean"
           }
         },
         "additionalProperties": true

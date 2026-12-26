@@ -21,7 +21,6 @@
 // state, replacing the legacy god-service. Coordinates the socket,
 // storage, audio engine, store, and the pure domain modules.
 
-import { setForce12Hour } from '../../../common/frontend/presentation/display-format.js';
 import { normalizeListenerConfig, transformCall } from '../../../common/frontend/domain/config.js';
 import {
     avoidMinutes,
@@ -672,7 +671,6 @@ export function createListenerUseCases({
 
       case 'CFG': {
         config = normalizeListenerConfig(event.payload);
-        setForce12Hour(config.time12hFormat);
 
         livefeedMap = rebuildMap(config.systems, decodeMap(storage.readLivefeedMap(instanceId)), categories);
 

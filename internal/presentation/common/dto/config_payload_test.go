@@ -237,7 +237,7 @@ func TestConfigPayloadCarriesOnlyTheOptionsAListenerIsTold(t *testing.T) {
 		}
 	}
 
-	for _, key := range []string{"secret", "adminPassword", "maxClients", "pruneDays", "audioConversion", "autoPopulate", "sortTalkgroups", "duplicateDetectionTimeFrame", "disableDuplicateDetection", "dimmerDelay", "playbackGoesLive"} {
+	for _, key := range []string{"secret", "adminPassword", "maxClients", "pruneDays", "audioConversion", "autoPopulate", "sortTalkgroups", "duplicateDetectionTimeFrame", "disableDuplicateDetection", "dimmerDelay", "playbackGoesLive", "time12hFormat"} {
 		if carriesKey(t, body, key, "") {
 			t.Errorf("the listener payload carries %s: %s", key, body)
 		}

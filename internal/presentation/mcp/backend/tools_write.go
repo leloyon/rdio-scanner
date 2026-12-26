@@ -698,7 +698,6 @@ var writableSettings = []string{
 	"publicStatistics",
 	"showListenersCount",
 	"sortTalkgroups",
-	"time12hFormat",
 }
 
 // isWritableSetting reports whether a submission names a setting this server has.
@@ -749,8 +748,6 @@ func settingValue(options domain.Options, name string) any {
 		return options.ShowListenersCount
 	case "sortTalkgroups":
 		return options.SortTalkgroups
-	case "time12hFormat":
-		return options.Time12hFormat
 	}
 
 	return nil
