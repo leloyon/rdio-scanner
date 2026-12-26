@@ -36,6 +36,7 @@ export function normalizeListenerConfig(raw) {
     systems: Array.isArray(config.systems) ? config.systems.slice() : [],
     tags: typeof config.tags !== null && typeof config.tags === 'object' ? config.tags : {},
     tagsData: Array.isArray(config.tagsData) ? config.tagsData : [],
+    time12hFormat: typeof config.time12hFormat === 'boolean' ? config.time12hFormat : false,
   };
 }
 

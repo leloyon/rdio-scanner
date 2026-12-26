@@ -68,10 +68,18 @@ export function formatFrequency(frequency) {
 // The clock format is the browser locale's hour cycle: a 12-hour locale
 // gets the AM/PM suffix, a 24-hour locale gets 24-hour time. The locale
 // argument exists for tests with fixed locales.
+//
+// The server's 12-Hour Time option forces the AM/PM clock for everyone.
+let force12Hour = false;
+
+export function setForce12Hour(value) {
+  force12Hour = value === true;
+}
+
 export function formatTime(date, locale) {
   if (!(date instanceof Date)) return '';
 
-  const hourCycle = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
+  const hourCycle = force12Hour ? 'h12' : new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
 
   let hours = date.getHours();
   const minutes = date.getMinutes().toString().padStart(2, '0');
