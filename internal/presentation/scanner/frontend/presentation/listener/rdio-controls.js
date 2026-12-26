@@ -50,10 +50,6 @@ class RdioControls extends HTMLElement {
       </div>
       <div class="row stats-row" hidden>
         <button class="rdio-button" data-action="stats">STATS</button>
-        <div class="spacer"></div>
-        <div class="spacer-button"></div>
-        <div class="spacer"></div>
-        <div class="spacer-button"></div>
       </div>
     `;
 

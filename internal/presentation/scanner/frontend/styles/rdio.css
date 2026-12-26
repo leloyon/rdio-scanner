@@ -753,10 +753,6 @@ rdio-controls .row[hidden] {
   display: none;
 }
 
-rdio-controls .spacer-button {
-  flex: 1;
-}
-
 rdio-controls .spacer {
   display: block;
   width: 24px;

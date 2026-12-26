@@ -886,8 +886,31 @@ rdio-statistics-view .note {
   opacity: 0.6;
 }
 
-/* the statistics dialog on the listener page is wider than a message box */
+/* the statistics dialog on the listener page fills the window, like the page it stands for: it
+ * scrolls inside itself, and its Close button stays in view at the bottom */
+rdio-dialog.statistics {
+  padding: 0;
+}
+
 rdio-dialog.statistics .rdio-dialog-box {
-  max-width: 96vw;
-  width: 920px;
+  border-radius: 0;
+  box-sizing: border-box;
+  height: 100%;
+  max-width: none;
+  overflow-y: auto;
+  width: 100%;
+}
+
+rdio-dialog.statistics rdio-statistics-view {
+  display: block;
+  margin: 0 auto;
+  max-width: 1200px;
+}
+
+rdio-dialog.statistics .rdio-dialog-actions {
+  background: rgb(46, 46, 46);
+  bottom: -16px;
+  margin-bottom: -16px;
+  padding: 8px 0 16px;
+  position: sticky;
 }
